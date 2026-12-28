@@ -1,1 +1,1432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>康寧長照｜設備儀器操作技術定期查核系統（正式版 v1.0）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background-color: #f4f7f8;
+      color: #1e293b;
+    }
+    .tab-btn {
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background-color: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+    .check-card {
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .check-card.checked {
+      border-color: #0f766e;
+      background-color: #f0fdfa;
+    }
+    .check-card.unchecked {
+      border-color: #f59e0b;
+      background-color: #fffbeb;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .print-break { page-break-before: always; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
+  <!-- Header -->
+  <header class="bg-teal-800 text-white shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-600/80 text-teal-50 tracking-wide">115年度評鑑正式版 v1.0</span>
+          <span class="text-xs text-teal-200">表單編號：KN-EQ-OP-115 ｜ 狀態：正式版（展示模式・待匯入正式人員清冊）</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold mt-1">臺北市私立康寧老人長期照顧中心（養護型）</h1>
+        <p class="text-xs sm:text-sm text-teal-100">定期查核設備儀器操作技術｜平板檢核・中/印/越三語對照・33% 月抽季全員自動彙整</p>
+      </div>
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 bg-teal-900/50 p-1 rounded-xl overflow-x-auto no-scrollbar">
+        <button id="tab-form" type="button" class="tab-btn active px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap">
+          平板檢核填寫
+        </button>
+        <button id="tab-dashboard" type="button" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-teal-100 hover:text-white whitespace-nowrap">
+          年度總覽與彙整
+        </button>
+        <button id="tab-reference" type="button" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-teal-100 hover:text-white whitespace-nowrap">
+          三語對照基準表
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-200 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2 no-print">
+    <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- VIEW 1: TABLET INSPECTION FORM -->
+    <section id="view-form" class="space-y-5">
+      <!-- Top Quick Stats Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">本月應抽目標（總人數 33%）</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="strip-target" class="text-2xl font-bold text-teal-700">4</span>
+            <span class="text-xs text-slate-500">人／月（<span id="strip-total-staff-label">12</span>人）</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">當月已抽查（不重複人員）</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="strip-actual" class="text-2xl font-bold text-slate-800">0</span>
+            <span id="strip-pct" class="text-xs font-semibold text-teal-600">0%</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">本季全員覆蓋率</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="strip-quarter-pct" class="text-2xl font-bold text-slate-800">0%</span>
+            <span id="strip-quarter-label" class="text-xs text-slate-500">Q4</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">待複評結案筆數</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="strip-pending" class="text-2xl font-bold text-amber-600">0</span>
+            <span class="text-xs text-slate-500">筆</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Card -->
+      <form id="inspection-form" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">現場操作技術抽查紀錄</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">點擊下方 4 大核心檢核點確認是否合格；任一項未通過將自動判定為「需再教學」並進入追蹤清單。</p>
+          </div>
+          <!-- Multilingual display toggle -->
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg self-start sm:self-auto">
+            <button type="button" data-lang="all" class="lang-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-teal-800 shadow-sm">三語並陳</button>
+            <button type="button" data-lang="zh" class="lang-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">中文</button>
+            <button type="button" data-lang="id" class="lang-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">印尼語</button>
+            <button type="button" data-lang="vi" class="lang-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">越南語</button>
+          </div>
+        </div>
+
+        <!-- Basic Info Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label for="f-date" class="block text-xs font-semibold text-slate-600 mb-1.5">查核日期 *</label>
+            <input id="f-date" type="date" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+          </div>
+          <div>
+            <label for="f-shift" class="block text-xs font-semibold text-slate-600 mb-1.5">班別 *</label>
+            <select id="f-shift" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="早班">早班 (08:00-16:00)</option>
+              <option value="小夜班">小夜班 (16:00-00:00)</option>
+              <option value="大夜班">大夜班 (00:00-08:00)</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-staff" class="block text-xs font-semibold text-slate-600 mb-1.5">受測照服員姓名／員編 *</label>
+            <input id="f-staff" type="text" list="staff-datalist" placeholder="例如：Siti（A005）" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <datalist id="staff-datalist"></datalist>
+          </div>
+          <div>
+            <label for="f-evaluator" class="block text-xs font-semibold text-slate-600 mb-1.5">評值人（護理長／資深護理師）*</label>
+            <input id="f-evaluator" type="text" value="陳護理長" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <!-- Equipment Selection Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-1">
+            <label for="f-equipment" class="block text-xs font-semibold text-slate-600 mb-1.5">設備儀器類別（共 10 類）*</label>
+            <select id="f-equipment" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white font-medium text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+          <div>
+            <label for="f-source" class="block text-xs font-semibold text-slate-600 mb-1.5">設備來源 *</label>
+            <select id="f-source" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="康寧公用">康寧公用</option>
+              <option value="家屬自備">家屬自備</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-device-id" class="block text-xs font-semibold text-slate-600 mb-1.5">財產編號／床號</label>
+            <input id="f-device-id" type="text" placeholder="例如：BP-03 或 302B床" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <!-- 4 Core Checkpoints -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-teal-600"></span>
+              <span id="current-eq-title">電動照顧床</span> — 核心操作查核點（預設皆為合格，點選切換）
+            </h3>
+            <span id="auto-result-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+              自動判定：○ 初評通過
+            </span>
+          </div>
+          <div id="checkpoints-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Anomaly / Re-teaching section (shown dynamically if any unchecked) -->
+        <div id="anomaly-panel" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center gap-2 text-amber-900 font-bold text-sm">
+            <span>⚠️ 偵測到未通過項目，請填寫異常說明與即時再教學紀錄（PDCA 閉環）</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="f-issue" class="block text-xs font-semibold text-amber-900 mb-1">異常具體描述與缺失內容 *</label>
+              <textarea id="f-issue" rows="2" placeholder="例如：壓脈帶位置過高，未對齊肱動脈" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+            </div>
+            <div>
+              <label for="f-teaching" class="block text-xs font-semibold text-amber-900 mb-1">即時教學／改善處置方式 *</label>
+              <textarea id="f-teaching" rows="2" placeholder="例如：現場示範正確綁法與高度，並請人員重測一次" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 flex-wrap pt-1">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-amber-900 cursor-pointer">
+              <input id="f-retest-now" type="checkbox" class="rounded border-amber-400 text-teal-600 focus:ring-teal-500 w-4 h-4" />
+              當場已完成複評通過（勾選後將直接結案）
+            </label>
+            <input id="f-retest-date" type="date" class="hidden rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <!-- Note & Submit -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-2 border-t border-slate-100">
+          <div class="flex-1">
+            <label for="f-note" class="block text-xs font-semibold text-slate-600 mb-1">備註（如報修單號、校準貼紙效期）</label>
+            <input id="f-note" type="text" placeholder="選填，例如：校準效期至 2027/06" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition whitespace-nowrap">
+            儲存本次查核紀錄
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- VIEW 2: ANNUAL OVERVIEW & AUTO AGGREGATION -->
+    <section id="view-dashboard" class="hidden space-y-5">
+      <!-- Config & Actions Bar -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="flex items-center gap-2">
+            <label for="cfg-staff-count" class="text-xs font-semibold text-slate-600">在職照服員總人數：</label>
+            <input id="cfg-staff-count" type="number" min="1" max="200" value="12" class="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold text-center text-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <span class="text-xs text-slate-500">人 → 每月應抽 <strong id="cfg-monthly-target" class="text-teal-700">4</strong> 人（33%）</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="filter-month" class="text-xs font-semibold text-slate-600">明細篩選：</label>
+            <select id="filter-month" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-medium">
+              <option value="all">全年 (1–12月)</option>
+              <option value="1">1 月</option><option value="2">2 月</option><option value="3">3 月</option>
+              <option value="4">4 月</option><option value="5">5 月</option><option value="6">6 月</option>
+              <option value="7">7 月</option><option value="8">8 月</option><option value="9">9 月</option>
+              <option value="10">10 月</option><option value="11">11 月</option><option value="12">12 月</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-csv" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+            匯出 CSV（試算表歸檔）
+          </button>
+          <button id="btn-print" type="button" class="px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition">
+            列印評鑑報表
+          </button>
+          <button id="btn-reset-demo" type="button" class="px-3.5 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition">
+            重設／清空資料
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">年度累計查核筆數</div>
+          <div id="kpi-total" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+          <div class="text-xs text-slate-400 mt-0.5">含公用與家屬自備設備</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">初評一次通過率</div>
+          <div id="kpi-pass-rate" class="text-2xl font-bold text-emerald-600 mt-1">0%</div>
+          <div id="kpi-pass-sub" class="text-xs text-slate-400 mt-0.5">0 / 0 筆</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">異常複評結案率</div>
+          <div id="kpi-close-rate" class="text-2xl font-bold text-teal-700 mt-1">100%</div>
+          <div id="kpi-close-sub" class="text-xs text-slate-400 mt-0.5">0 / 0 筆</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">本年度涵蓋不同照服員</div>
+          <div id="kpi-unique-staff" class="text-2xl font-bold text-indigo-700 mt-1">0</div>
+          <div id="kpi-coverage-sub" class="text-xs text-slate-400 mt-0.5">占在職 0%</div>
+        </div>
+      </div>
+
+      <!-- Quarterly 33% Rotation Progress -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm font-bold text-slate-800">每季全員抽查輪轉進度（每月 33% → 每季 100%）</h3>
+          <span class="text-xs text-slate-500">依不重複受測照服員人數自動計算</span>
+        </div>
+        <div id="quarterly-bars" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Annual 12-Month Matrix Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">115 年度 1–12 月設備查核總覽矩陣表</h3>
+            <p class="text-xs text-slate-500 mt-0.5">○ 全數通過 ｜ △ 有異常且已複評結案 ｜ × 有異常待複評 ｜ — 當月尚無紀錄</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 font-semibold">點擊月份可篩選下方明細</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-center border-collapse">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5 text-left whitespace-nowrap sticky left-0 bg-slate-50 z-10">月份</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">實抽/應抽</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">電動床</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">輪椅</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">抽痰機</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">血壓計</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">製氧機</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">生活電器</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">血糖機</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">額/耳溫槍</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">氣墊床</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">生理監視器</th>
+                <th class="px-2 py-2.5 whitespace-nowrap">異常/結案</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Detailed Records Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden print-break">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-800">查核明細暨異常複評閉環清單（<span id="records-count">0</span> 筆）</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5 whitespace-nowrap">日期/班別</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">受測照服員</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">設備類別/來源</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">編號/床號</th>
+                <th class="px-3 py-2.5 text-center whitespace-nowrap">初評</th>
+                <th class="px-3 py-2.5 min-w-[180px]">異常描述與再教學處置</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">複評狀態</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">評值人</th>
+                <th class="px-3 py-2.5 text-center whitespace-nowrap no-print">操作</th>
+              </tr>
+            </thead>
+            <tbody id="records-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: MULTILINGUAL REFERENCE TABLE (中/印/越) -->
+    <section id="view-reference" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">10 類設備核心操作檢核基準｜中／印／越三語標準對照表</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">已納入康寧指定之 10 類設備（不含移位機），提供繁體中文、印尼文（Bahasa Indonesia）、越南文（Tiếng Việt）標準對照，可直接列印張貼為設備旁操作圖卡。</p>
+        </div>
+        <button id="btn-print-ref" type="button" class="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold whitespace-nowrap no-print">
+          列印三語對照表
+        </button>
+      </div>
+      <div id="reference-cards" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Retest Modal -->
+  <div id="retest-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-800">登錄複評結案紀錄</h3>
+        <button id="modal-close" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div id="modal-summary" class="text-xs bg-slate-50 rounded-xl p-3 text-slate-600 space-y-1"></div>
+      <div class="space-y-3">
+        <div>
+          <label for="m-date" class="block text-xs font-semibold text-slate-600 mb-1">複評日期 *</label>
+          <input id="m-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="m-evaluator" class="block text-xs font-semibold text-slate-600 mb-1">複評確認人 *</label>
+          <input id="m-evaluator" type="text" value="陳護理長" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="m-note" class="block text-xs font-semibold text-slate-600 mb-1">複評備註（確認操作正確情形）</label>
+          <input id="m-note" type="text" placeholder="例如：重測操作步驟完全正確，予以結案" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="modal-cancel" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-xs font-semibold">取消</button>
+        <button id="modal-confirm" type="button" class="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold">確認複評通過結案</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirm Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-base font-bold text-slate-800">確認重設資料？</h3>
+      <p class="text-xs text-slate-600">請選擇要清空所有查核紀錄（開始正式填寫），或還原為系統預置範例資料。</p>
+      <div class="flex flex-col gap-2">
+        <button id="btn-clear-all" type="button" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">清空全部紀錄（歸零正式開始）</button>
+        <button id="btn-restore-demo" type="button" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">還原預置範例資料</button>
+        <button id="btn-reset-cancel" type="button" class="w-full py-2 rounded-xl text-slate-500 text-xs font-semibold">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 10 Equipment Categories (excluding 移位機 per user request)
+    const EQUIPMENT_LIST = [
+      {
+        id: 'bed',
+        name: '電動照顧床',
+        short: '電動床',
+        nameId: 'Tempat Tidur Listrik',
+        nameVi: 'Giường chăm sóc điện',
+        points: [
+          {
+            no: 1,
+            tag: '設備安全',
+            zh: '床輪煞車固定、電線無破損、床面平穩無異音',
+            id: 'Rem roda terkunci, kabel tidak rusak, ranjang stabil tanpa bunyi aneh',
+            vi: 'Khóa bánh xe chắc chắn, dây điện nguyên vẹn, giường ổn định không kêu lạ'
+          },
+          {
+            no: 2,
+            tag: '操作技術',
+            zh: '床身降至最低、雙側護欄確實拉起卡緊、遙控器掛妥',
+            id: 'Posisi ranjang paling rendah, pagar kedua sisi terkunci, remote digantung rapi',
+            vi: 'Hạ giường mức thấp nhất, kéo khóa chặt thanh chắn hai bên, treo điều khiển gọn'
+          },
+          {
+            no: 3,
+            tag: '感染管制',
+            zh: '床面、護欄與遙控器依規擦拭清潔消毒',
+            id: 'Permukaan ranjang, pagar, dan remote dibersihkan serta didisinfeksi',
+            vi: 'Lau sạch và khử khuẩn mặt giường, thanh chắn và điều khiển đúng quy định'
+          },
+          {
+            no: 4,
+            tag: '異常應變',
+            zh: '馬達異音或升降故障時，立即停用並掛牌報修',
+            id: 'Jika motor bermasalah, segera hentikan pemakaian, pasang tanda & lapor',
+            vi: 'Khi mô-tơ kêu lạ hoặc hỏng, ngừng dùng ngay, treo biển và báo sửa'
+          }
+        ]
+      },
+      {
+        id: 'wheelchair',
+        name: '輪椅（公用／自備）',
+        short: '輪椅',
+        nameId: 'Kursi Roda (Umum/Pribadi)',
+        nameVi: 'Xe lăn (Chung/Cá nhân)',
+        points: [
+          {
+            no: 1,
+            tag: '設備安全',
+            zh: '左右煞車功能良好、輪胎無破損、安全帶完好',
+            id: 'Rem kiri & kanan berfungsi baik, ban tidak rusak, sabuk pengaman utuh',
+            vi: 'Phanh hai bên tốt, lốp không rách hỏng, dây đai an toàn nguyên vẹn'
+          },
+          {
+            no: 2,
+            tag: '操作技術',
+            zh: '移位上下輪椅前確實鎖煞車，踏板正確收放定位',
+            id: 'Kunci rem sebelum pindah duduk/turun, pijakan kaki dilipat/dipasang benar',
+            vi: 'Khóa phanh trước khi chuyển vị trí, gập/mở bàn để chân đúng vị trí'
+          },
+          {
+            no: 3,
+            tag: '感染管制',
+            zh: '坐墊、扶手與推把定期清潔擦拭消毒',
+            id: 'Bantalan duduk, sandaran tangan, dan pegangan rutin didisinfeksi',
+            vi: 'Lau khử khuẩn đệm ngồi, tay vịn và tay đẩy định kỳ'
+          },
+          {
+            no: 4,
+            tag: '異常應變',
+            zh: '確認家屬自備輪椅規格與煞車安全，異常立即回報',
+            id: 'Pastikan keamanan & rem kursi roda pribadi keluarga, lapor jika ada kerusakan',
+            vi: 'Kiểm tra độ an toàn và phanh xe lăn tự mang, báo ngay nếu hỏng'
+          }
+        ]
+      },
+      {
+        id: 'suction',
+        name: '抽痰機（公用／自備）',
+        short: '抽痰機',
+        nameId: 'Mesin Suction (Umum/Pribadi)',
+        nameVi: 'Máy hút đờm (Chung/Cá nhân)',
+        points: [
+          {
+            no: 1,
+            tag: '設備安全',
+            zh: '電源線完好、管路無裂漏、集痰瓶無破損且刻度清晰',
+            id: 'Kabel baik, selang tidak bocor, botol penampung utuh dan jelas',
+            vi: 'Dây điện tốt, ống không hở/rách, bình chứa nguyên vẹn và rõ vạch'
+          },
+          {
+            no: 2,
+            tag: '操作技術',
+            zh: '確認負壓壓力在安全範圍，使用前先測試吸力',
+            id: 'Pastikan tekanan hisap aman sesuai standar, uji daya hisap sebelum pakai',
+            vi: 'Kiểm tra áp lực hút âm trong ngưỡng an toàn, thử lực hút trước khi dùng'
+          },
+          {
+            no: 3,
+            tag: '感染管制',
+            zh: '嚴守無菌抽吸原則，集痰瓶與管路依規更換清消',
+            id: 'Jaga prinsip steril saat suction, ganti & bersihkan botol/selang rutin',
+            vi: 'Tuân thủ vô khuẩn khi hút đờm, thay và vệ sinh bình/ống đúng quy định'
+          },
+          {
+            no: 4,
+            tag: '異常應變',
+            zh: '故障或吸力不足立即更換備用機，並通報護理人員',
+            id: 'Jika rusak/daya hisap lemah, segera ganti cadangan dan lapor perawat',
+            vi: 'Khi hỏng hoặc hút yếu, đổi máy dự phòng ngay và báo điều dưỡng'
+          }
+        ]
+      },
+      {
+        id: 'bp',
+        name: '血壓計',
+        short: '血壓計',
+        nameId: 'Tensimeter (Alat Tekanan Darah)',
+        nameVi: 'Máy đo huyết áp',
+        points: [
+          {
+            no: 1,
+            tag: '設備安全',
+            zh: '確認校正效期貼紙未過期，壓脈帶與充氣管無漏氣',
+            id: 'Cek stiker kalibrasi masih berlaku, manset dan selang tidak bocor',
+            vi: 'Kiểm tra tem hiệu chuẩn còn hạn, vòng bít và dây khí không xì'
+          },
+          {
+            no: 2,
+            tag: '操作技術',
+            zh: '個案休息後測量，壓脈帶寬度合宜且位置對齊肱動脈',
+            id: 'Ukur setelah istirahat, manset pas & sejajar arteri brakhialis/jantung',
+            vi: 'Đo sau khi nghỉ ngơi, quấn vòng bít đúng cỡ và ngang động mạch cánh tay'
+          },
+          {
+            no: 3,
+            tag: '感染管制',
+            zh: '跨個案使用前後以酒精棉片清潔擦拭壓脈帶',
+            id: 'Bersihkan manset dengan tisu alkohol sebelum & sesudah ganti pasien',
+            vi: 'Lau vòng bít bằng cồn sát khuẩn trước và sau mỗi người bệnh'
+          },
+          {
+            no: 4,
+            tag: '異常應變',
+            zh: '數值異常偏高／低時先複測一次，並立即回報護理人員',
+            id: 'Jika hasil terlalu tinggi/rendah, ukur ulang dan segera lapor perawat',
+            vi: 'Nếu chỉ số bất thường cao/thấp, đo lại lần nữa và báo ngay điều dưỡng'
+          }
+        ]
+      },
+      {
+        id: 'oxygen',
+        name: '製氧機',
+        short: '製氧機',
+        nameId: 'Konsentrator Oksigen',
+        nameVi: 'Máy tạo oxy',
+        points: [
+          {
+            no: 1,
+            tag: '設備安全',
+            zh: '使用獨立插座、機身周圍通風無遮擋、濾網清潔無警音',
+            id: 'Colokan listrik terpisah, ventilasi tidak tertutup, filter bersih tanpa alarm',
+            vi: 'Dùng ổ cắm riêng, thông thoáng không che chắn, lọc sạch không báo động'
+          },
+          {
+            no: 2,
+            tag: '操作技術',
+            zh: '氧氣流量符合醫囑，濕化瓶水位正常（蒸餾水／無菌水）',
+            id: 'Aliran oksigen sesuai instruksi dokter, level air pelembab sesuai batas',
+            vi: 'Lưu lượng oxy đúng y lệnh, mực nước bình làm ẩm đúng vạch'
+          },
+          {
+            no: 3,
+            tag: '感染管制',
+            zh: '鼻導管與濕化瓶定期更換、清潔消毒並標示日期',
+            id: 'Selang hidung & botol pelembab diganti/dibersihkan rutin & beri tanggal',
+            vi: 'Thay, vệ sinh dây thở và bình làm ẩm định kỳ, ghi rõ ngày thay'
+          },
+          {
+            no: 4,
+            tag: '異常應變',
+            zh: '熟悉斷電／警報處置步驟，確認備用氧氣鋼瓶壓力充足',
+            id: 'Paham langkah saat listrik padam/alarm, pastikan tabung cadangan siap',
+            vi: 'Nắm rõ xử lý mất điện/báo động, kiểm tra bình oxy dự phòng đầy đủ'
+          }
+        ]
+      },
+      {
+        id: 'appliance',
+        name: '生活電器',
+        short: '生活電器',
+        nameId: 'Peralatan Listrik Harian',
+        nameVi: 'Thiết bị điện sinh hoạt',
+        points: [
+          {
+            no: 1,
+            tag: '設備安全',
+            zh: '插頭無焦黑變形、無過度串接延長線、電線絕緣完好',
+            id: 'Steker tidak gosong, tidak menumpuk kabel rol, kabel isolasi utuh',
+            vi: 'Phích cắm không cháy đen, không cắm nối tiếp quá tải, vỏ dây nguyên vẹn'
+          },
+          {
+            no: 2,
+            tag: '操作技術',
+            zh: '吹風機、電熱類使用時不離人，使用後立即關機拔插頭',
+            id: 'Jangan tinggalkan hair dryer/pemanas saat menyala, cabut setelah pakai',
+            vi: 'Không rời đi khi dùng máy sấy/thiết bị nhiệt, tắt và rút phích sau khi dùng'
+          },
+          {
+            no: 3,
+            tag: '感染管制',
+            zh: '外殼定期擦拭保持乾燥清潔，遠離水源與潮濕區域',
+            id: 'Lap bodi alat agar tetap kering & bersih, jauhkan dari area basah',
+            vi: 'Lau khô và sạch vỏ máy định kỳ, đặt xa nơi ẩm ướt/nước'
+          },
+          {
+            no: 4,
+            tag: '異常應變',
+            zh: '禁止私帶未核准高功率電器，發現發燙異味立即斷電回報',
+            id: 'Dilarang bawa alat listrik watt tinggi ilegal; jika panas/bau segera cabut',
+            vi: 'Cấm mang thiết bị công suất cao chưa duyệt; nóng/mùi khét ngắt điện ngay'
+          }
+        ]
+      },
+      {
+        id: 'glucose',
+        name: '血糖機',
+        short: '血糖機',
+        nameId: 'Alat Cek Gula Darah',
+        nameVi: 'Máy đo đường huyết',
+        points: [
+          {
+            no: 1,
+            tag: '設備安全',
+            zh: '確認校正液品管紀錄正常、試紙效期未過且瓶蓋緊閉',
+            id: 'Cek catatan kontrol kalibrasi, strip belum kedaluwarsa & tertutup rapat',
+            vi: 'Kiểm tra lịch sử hiệu chuẩn, que thử còn hạn và đậy kín nắp'
+          },
+          {
+            no: 2,
+            tag: '操作技術',
+            zh: '消毒待乾後採血，採血量充足且確認機台編碼與試紙一致',
+            id: 'Tunggu alkohol kering sebelum tusuk, darah cukup & kode strip cocok',
+            vi: 'Chờ cồn khô mới chích máu, đủ lượng máu và đúng mã que thử'
+          },
+          {
+            no: 3,
+            tag: '感染管制',
+            zh: '落實一人一針具（嚴禁共用），採血針棄置於尖銳物回收桶',
+            id: '1 jarum untuk 1 pasien (dilarang berbagi), buang jarum ke kotak benda tajam',
+            vi: 'Một người một kim (cấm dùng chung), bỏ kim vào hộp vật sắc nhọn'
+          },
+          {
+            no: 4,
+            tag: '異常應變',
+            zh: '血糖過低（<70）或過高（>250）立即通報護理人員處置',
+            id: 'Jika gula darah terlalu rendah (<70) atau tinggi (>250), segera lapor perawat',
+            vi: 'Nếu đường huyết quá thấp (<70) hoặc cao (>250), báo điều dưỡng xử lý ngay'
+          }
+        ]
+      },
+      {
+        id: 'thermometer',
+        name: '額／耳溫槍',
+        short: '額/耳溫槍',
+        nameVi: 'Nhiệt kế trán/tai',
+        nameId: 'Termometer Dahi/Telinga',
+        points: [
+          {
+            no: 1,
+            tag: '設備安全',
+            zh: '確認校準效期貼紙未過期、電量充足、感測鏡頭清潔',
+            id: 'Cek stiker kalibrasi berlaku, baterai cukup, lensa sensor bersih',
+            vi: 'Kiểm tra tem hiệu chuẩn còn hạn, pin đủ và đầu cảm biến sạch'
+          },
+          {
+            no: 2,
+            tag: '操作技術',
+            zh: '耳溫槍套用全新耳套並輕拉耳廓；額溫槍維持正確距離角度',
+            id: 'Pakai penutup baru untuk telinga; jaga jarak & sudut tepat untuk dahi',
+            vi: 'Đeo bọc mới khi đo tai; giữ đúng khoảng cách và góc khi đo trán'
+          },
+          {
+            no: 3,
+            tag: '感染管制',
+            zh: '每次使用後確實更換拋棄式耳套，機身定期以酒精棉片擦拭',
+            id: 'Ganti penutup telinga sekali pakai setiap kali ukur, lap bodi dengan alkohol',
+            vi: 'Thay bọc tai dùng một lần sau mỗi lần đo, lau thân máy bằng cồn'
+          },
+          {
+            no: 4,
+            tag: '異常應變',
+            zh: '體溫 ≥37.5°C 或低體溫時複測確認，並立即回報護理人員',
+            id: 'Jika suhu ≥37,5°C atau hipotermia, ukur ulang dan segera lapor perawat',
+            vi: 'Nếu sốt ≥37,5°C hoặc hạ thân nhiệt, đo lại và báo ngay điều dưỡng'
+          }
+        ]
+      },
+      {
+        id: 'airmattress',
+        name: '氣墊床',
+        short: '氣墊床',
+        nameId: 'Kasur Angin Anti Dekubitus',
+        nameVi: 'Đệm hơi chống loét',
+        points: [
+          {
+            no: 1,
+            tag: '設備安全',
+            zh: '幫浦掛置穩固、電源線無壓迫、氣管無折疊或漏氣',
+            id: 'Pompa tergantung kuat, kabel tidak terjepit, selang tidak terlipat/bocor',
+            vi: 'Bơm treo chắc chắn, dây điện không bị kẹt, ống khí không gập hoặc xì'
+          },
+          {
+            no: 2,
+            tag: '操作技術',
+            zh: '依住民體重設定適當壓力，手掌插入測試無觸底（防壓傷）',
+            id: 'Atur tekanan sesuai berat badan pasien, cek tangan agar tidak menyentuh dasar',
+            vi: 'Chỉnh áp lực theo cân nặng người bệnh, thử tay đảm bảo không chạm đáy'
+          },
+          {
+            no: 3,
+            tag: '感染管制',
+            zh: '維持床單平整無皺褶，如有污染立即依規更換與擦拭消毒',
+            id: 'Pastikan seprai rata tanpa lipatan, segera ganti & disinfeksi bila kotor',
+            vi: 'Giữ ga trải phẳng không nhăn, thay và lau khử khuẩn ngay khi bẩn'
+          },
+          {
+            no: 4,
+            tag: '異常應變',
+            zh: '知悉 CPR 急洩氣閥位置；停電／洩氣警報時立即通報處理',
+            id: 'Tahu posisi katup darurat CPR; segera lapor jika listrik padam/bocor',
+            vi: 'Biết vị trí van xả khẩn CPR; báo ngay khi mất điện hoặc báo xì hơi'
+          }
+        ]
+      },
+      {
+        id: 'monitor',
+        name: '生理監視器',
+        short: '生理監視器',
+        nameId: 'Monitor Tanda Vital Pasien',
+        nameVi: 'Máy theo dõi dấu hiệu sinh tồn',
+        points: [
+          {
+            no: 1,
+            tag: '設備安全',
+            zh: '確認校準貼紙效期內、電源穩定、血氧夾與導線無破損',
+            id: 'Cek stiker kalibrasi, listrik stabil, sensor SpO2 & kabel tidak rusak',
+            vi: 'Kiểm tra tem hiệu chuẩn, nguồn ổn định, kẹp SpO2 và dây không hỏng'
+          },
+          {
+            no: 2,
+            tag: '操作技術',
+            zh: '確認警報上下限已正確設定（不可任意靜音或關閉警報）',
+            id: 'Pastikan batas alarm aktif & benar (dilarang mematikan/mute alarm sembarangan)',
+            vi: 'Kiểm tra giới hạn báo động đúng (cấm tự ý tắt tiếng/tắt báo động)'
+          },
+          {
+            no: 3,
+            tag: '感染管制',
+            zh: '血氧指夾、導聯線與機身螢幕依規以酒精棉片清潔消毒',
+            id: 'Bersihkan sensor SpO2, kabel, dan layar dengan alkohol secara rutin',
+            vi: 'Lau sạch kẹp SpO2, dây dẫn và màn hình bằng cồn đúng quy định'
+          },
+          {
+            no: 4,
+            tag: '異常應變',
+            zh: '警報響起立即查看住民意識與呼吸，必要時立即通知護理人員',
+            id: 'Saat alarm bunyi, segera cek kesadaran & napas pasien, panggil perawat',
+            vi: 'Khi máy báo động, kiểm tra ngay ý thức/hô hấp người bệnh và gọi điều dưỡng'
+          }
+        ]
+      }
+    ];
+
+    const SAMPLE_RECORDS = [
+      {
+        id: 'r-101',
+        date: '2026-03-26',
+        shift: '早班',
+        staff: '李美玲（A004）',
+        equipmentId: 'suction',
+        source: '家屬自備',
+        deviceId: '302B床',
+        checks: [true, false, true, true],
+        initialStatus: 'retry',
+        issue: '抽吸壓力設定過高，未先確認負壓測試',
+        teaching: '護理長現場重新示範負壓基準範圍與測試步驟',
+        retestStatus: 'closed',
+        retestDate: '2026-03-28',
+        retestEvaluator: '陳護理長',
+        evaluator: '陳護理長',
+        note: '已完成複評結案'
+      },
+      {
+        id: 'r-102',
+        date: '2026-09-29',
+        shift: '小夜班',
+        staff: 'Rina（A008）',
+        equipmentId: 'bp',
+        source: '康寧公用',
+        deviceId: 'BP-02',
+        checks: [true, false, true, true],
+        initialStatus: 'retry',
+        issue: '壓脈帶位置過高，未對齊肱動脈',
+        teaching: '現場示範綁法與高度，使用印尼語對照圖卡輔助確認',
+        retestStatus: 'closed',
+        retestDate: '2026-09-30',
+        retestEvaluator: '陳護理長',
+        evaluator: '陳護理長',
+        note: '列入10月早會宣導'
+      },
+      {
+        id: 'r-103',
+        date: '2026-10-28',
+        shift: '早班',
+        staff: 'Nguyen Thi Lan（A011）',
+        equipmentId: 'glucose',
+        source: '康寧公用',
+        deviceId: 'GM-01',
+        checks: [true, true, true, true],
+        initialStatus: 'pass',
+        issue: '',
+        teaching: '',
+        retestStatus: 'na',
+        retestDate: '',
+        retestEvaluator: '',
+        evaluator: '黃護理師',
+        note: '品管紀錄正常'
+      },
+      {
+        id: 'r-104',
+        date: '2026-11-26',
+        shift: '大夜班',
+        staff: 'Siti（A005）',
+        equipmentId: 'airmattress',
+        source: '康寧公用',
+        deviceId: 'AM-05 / 206床',
+        checks: [true, true, true, true],
+        initialStatus: 'pass',
+        issue: '',
+        teaching: '',
+        retestStatus: 'na',
+        retestDate: '',
+        retestEvaluator: '',
+        evaluator: '陳護理長',
+        note: '壓力設定正確，CPR急洩氣閥熟悉'
+      },
+      {
+        id: 'r-105',
+        date: '2026-12-27',
+        shift: '早班',
+        staff: '王雅婷（A002）',
+        equipmentId: 'monitor',
+        source: '康寧公用',
+        deviceId: 'VS-01 / 301A床',
+        checks: [true, true, true, true],
+        initialStatus: 'pass',
+        issue: '',
+        teaching: '',
+        retestStatus: 'na',
+        retestDate: '',
+        retestEvaluator: '',
+        evaluator: '陳護理長',
+        note: '校準效期至2027/05'
+      },
+      {
+        id: 'r-106',
+        date: '2026-12-28',
+        shift: '小夜班',
+        staff: 'Dewi（A009）',
+        equipmentId: 'thermometer',
+        source: '康寧公用',
+        deviceId: 'TH-03',
+        checks: [true, true, false, true],
+        initialStatus: 'retry',
+        issue: '跨個案測量後未立即更換拋棄式耳套',
+        teaching: '立即口頭與實作指導感控更換規範，預計明日複評',
+        retestStatus: 'pending',
+        retestDate: '',
+        retestEvaluator: '',
+        evaluator: '黃護理師',
+        note: '待複評追蹤'
+      }
+    ];
+
+    const STORAGE_KEY = 'kangning_eq_records_v21';
+    const STAFF_COUNT_KEY = 'kangning_eq_staff_count_v21';
+
+    let records = [];
+    let staffCount = 12;
+    let displayLang = 'all';
+    let currentChecks = [true, true, true, true];
+    let activeRetestId = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        records = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+        const savedCount = parseInt(localStorage.getItem(STAFF_COUNT_KEY), 10);
+        if (!Number.isNaN(savedCount) && savedCount >= 1) staffCount = savedCount;
+      } catch (e) {
+        records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        localStorage.setItem(STAFF_COUNT_KEY, String(staffCount));
+      } catch (e) { /* sandbox-safe */ }
+    }
+
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toast-dot');
+      document.getElementById('toast-msg').textContent = msg;
+      dot.className = 'w-2.5 h-2.5 rounded-full ' + (type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400');
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    function getEqById(id) {
+      return EQUIPMENT_LIST.find(e => e.id === id) || EQUIPMENT_LIST[0];
+    }
+
+    function getMonthTarget() {
+      return Math.max(1, Math.ceil(staffCount * 0.33));
+    }
+
+    function parseMonth(dateStr) {
+      if (!dateStr) return 1;
+      const parts = dateStr.split('-');
+      return parseInt(parts[1], 10) || 1;
+    }
+
+    function getQuarter(month) {
+      return Math.ceil(month / 3);
+    }
+
+    // Tabs
+    function switchTab(tabName) {
+      ['form', 'dashboard', 'reference'].forEach(name => {
+        document.getElementById(`view-${name}`).classList.toggle('hidden', name !== tabName);
+        const btn = document.getElementById(`tab-${name}`);
+        if (name === tabName) {
+          btn.classList.add('active');
+          btn.classList.remove('text-teal-100');
+        } else {
+          btn.classList.remove('active');
+          btn.classList.add('text-teal-100');
+        }
+      });
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'reference') renderReference();
+    }
+
+    // Populate Equipment Select
+    function initEquipmentSelect() {
+      const sel = document.getElementById('f-equipment');
+      sel.innerHTML = EQUIPMENT_LIST.map(eq =>
+        `<option value="${eq.id}">${eq.name}（${eq.nameId}）</option>`
+      ).join('');
+      sel.addEventListener('change', () => {
+        currentChecks = [true, true, true, true];
+        renderCheckpoints();
+      });
+    }
+
+    function renderStaffDatalist() {
+      const dl = document.getElementById('staff-datalist');
+      const names = [...new Set(records.map(r => r.staff).filter(Boolean))];
+      dl.innerHTML = names.map(n => `<option value="${n}"></option>`).join('');
+    }
+
+    function renderCheckpoints() {
+      const eq = getEqById(document.getElementById('f-equipment').value);
+      document.getElementById('current-eq-title').textContent = eq.name;
+      const container = document.getElementById('checkpoints-container');
+      container.innerHTML = eq.points.map((pt, idx) => {
+        const isChecked = currentChecks[idx];
+        const showZh = displayLang === 'all' || displayLang === 'zh';
+        const showId = displayLang === 'all' || displayLang === 'id';
+        const showVi = displayLang === 'all' || displayLang === 'vi';
+        return `
+          <button type="button" data-idx="${idx}" class="cp-btn check-card ${isChecked ? 'checked' : 'unchecked'} w-full text-left rounded-2xl border-2 p-4 flex items-start gap-3">
+            <span class="mt-0.5 shrink-0 w-7 h-7 rounded-lg flex items-center justify-center font-bold text-sm ${isChecked ? 'bg-teal-700 text-white' : 'bg-amber-500 text-white'}">
+              ${isChecked ? '✓' : '!'}
+            </span>
+            <span class="flex-1 space-y-1">
+              <span class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-800/10 text-slate-700">${pt.no}. ${pt.tag}</span>
+                <span class="text-xs font-bold ${isChecked ? 'text-teal-700' : 'text-amber-700'}">${isChecked ? '合格' : '未通過（需再教學）'}</span>
+              </span>
+              ${showZh ? `<span class="block text-sm font-semibold text-slate-800 leading-snug">${pt.zh}</span>` : ''}
+              ${showId ? `<span class="block text-xs text-sky-800 leading-snug"><strong class="font-semibold">[ID]</strong> ${pt.id}</span>` : ''}
+              ${showVi ? `<span class="block text-xs text-emerald-800 leading-snug"><strong class="font-semibold">[VI]</strong> ${pt.vi}</span>` : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.cp-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.idx, 10);
+          currentChecks[i] = !currentChecks[i];
+          renderCheckpoints();
+        });
+      });
+
+      const allPass = currentChecks.every(Boolean);
+      const badge = document.getElementById('auto-result-badge');
+      const panel = document.getElementById('anomaly-panel');
+      if (allPass) {
+        badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        badge.textContent = '自動判定：○ 初評通過';
+        panel.classList.add('hidden');
+      } else {
+        badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        badge.textContent = '自動判定：△ 需再教學與複評';
+        panel.classList.remove('hidden');
+      }
+    }
+
+    function updateQuickStrip() {
+      const target = getMonthTarget();
+      const todayStr = document.getElementById('f-date').value || '2026-12-28';
+      const curMonth = parseMonth(todayStr);
+      const curQuarter = getQuarter(curMonth);
+
+      const monthStaff = new Set(records.filter(r => parseMonth(r.date) === curMonth).map(r => r.staff));
+      const quarterMonths = [(curQuarter - 1) * 3 + 1, (curQuarter - 1) * 3 + 2, (curQuarter - 1) * 3 + 3];
+      const quarterStaff = new Set(records.filter(r => quarterMonths.includes(parseMonth(r.date))).map(r => r.staff));
+      const pendingCount = records.filter(r => r.initialStatus === 'retry' && r.retestStatus === 'pending').length;
+
+      document.getElementById('strip-target').textContent = target;
+      document.getElementById('strip-total-staff-label').textContent = staffCount;
+      document.getElementById('strip-actual').textContent = monthStaff.size;
+      document.getElementById('strip-pct').textContent = `${Math.min(100, Math.round((monthStaff.size / target) * 100))}%`;
+      document.getElementById('strip-quarter-pct').textContent = `${Math.min(100, Math.round((quarterStaff.size / staffCount) * 100))}%`;
+      document.getElementById('strip-quarter-label').textContent = `Q${curQuarter}（${quarterStaff.size}/${staffCount}人）`;
+      document.getElementById('strip-pending').textContent = pendingCount;
+    }
+
+    function renderDashboard() {
+      const target = getMonthTarget();
+      document.getElementById('cfg-monthly-target').textContent = target;
+      document.getElementById('cfg-staff-count').value = staffCount;
+
+      const total = records.length;
+      const passed = records.filter(r => r.initialStatus === 'pass').length;
+      const retryTotal = records.filter(r => r.initialStatus === 'retry').length;
+      const retryClosed = records.filter(r => r.initialStatus === 'retry' && r.retestStatus === 'closed').length;
+      const uniqueStaff = new Set(records.map(r => r.staff)).size;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-pass-rate').textContent = total ? `${Math.round((passed / total) * 100)}%` : '0%';
+      document.getElementById('kpi-pass-sub').textContent = `${passed} / ${total} 筆`;
+      document.getElementById('kpi-close-rate').textContent = retryTotal ? `${Math.round((retryClosed / retryTotal) * 100)}%` : '100%';
+      document.getElementById('kpi-close-sub').textContent = `${retryClosed} / ${retryTotal} 筆`;
+      document.getElementById('kpi-unique-staff').textContent = uniqueStaff;
+      document.getElementById('kpi-coverage-sub').textContent = `占在職 ${Math.min(100, Math.round((uniqueStaff / staffCount) * 100))}%`;
+
+      // Quarterly bars
+      const qContainer = document.getElementById('quarterly-bars');
+      qContainer.innerHTML = [1, 2, 3, 4].map(q => {
+        const ms = [(q - 1) * 3 + 1, (q - 1) * 3 + 2, (q - 1) * 3 + 3];
+        const qStaff = new Set(records.filter(r => ms.includes(parseMonth(r.date))).map(r => r.staff)).size;
+        const pct = Math.min(100, Math.round((qStaff / staffCount) * 100));
+        const barColor = pct >= 100 ? 'bg-emerald-500' : pct >= 33 ? 'bg-teal-600' : 'bg-amber-500';
+        return `
+          <div class="rounded-xl border border-slate-200 p-3 bg-slate-50/50">
+            <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+              <span class="text-slate-700">Q${q}（${ms[0]}–${ms[2]}月）</span>
+              <span class="text-teal-800">${qStaff}/${staffCount} 人 (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Annual 12-Month Matrix
+      const tbody = document.getElementById('matrix-tbody');
+      tbody.innerHTML = Array.from({ length: 12 }, (_, idx) => idx + 1).map(m => {
+        const mRecs = records.filter(r => parseMonth(r.date) === m);
+        const mStaff = new Set(mRecs.map(r => r.staff)).size;
+        const mRetry = mRecs.filter(r => r.initialStatus === 'retry').length;
+        const mClosed = mRecs.filter(r => r.initialStatus === 'retry' && r.retestStatus === 'closed').length;
+        const cells = EQUIPMENT_LIST.map(eq => {
+          const eqRecs = mRecs.filter(r => r.equipmentId === eq.id);
+          if (eqRecs.length === 0) return '<td class="px-2 py-2 text-slate-300">—</td>';
+          const hasPending = eqRecs.some(r => r.initialStatus === 'retry' && r.retestStatus === 'pending');
+          const hasClosedRetry = eqRecs.some(r => r.initialStatus === 'retry' && r.retestStatus === 'closed');
+          if (hasPending) return '<td class="px-2 py-2 font-bold text-rose-600">×</td>';
+          if (hasClosedRetry) return '<td class="px-2 py-2 font-bold text-amber-600">△</td>';
+          return '<td class="px-2 py-2 font-bold text-emerald-600">○</td>';
+        }).join('');
+        const ratioClass = mStaff >= target ? 'text-emerald-700 font-bold' : mStaff > 0 ? 'text-amber-700 font-semibold' : 'text-slate-400';
+        return `
+          <tr class="hover:bg-teal-50/40 cursor-pointer" data-month="${m}">
+            <td class="px-3 py-2 text-left font-bold text-slate-700 sticky left-0 bg-white border-r border-slate-100">${m} 月</td>
+            <td class="px-2 py-2 ${ratioClass}">${mStaff}/${target}</td>
+            ${cells}
+            <td class="px-2 py-2 ${mRetry > mClosed ? 'text-rose-600 font-bold' : 'text-slate-600'}">${mClosed}/${mRetry}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-month]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          document.getElementById('filter-month').value = tr.dataset.month;
+          renderRecordsTable();
+        });
+      });
+
+      renderRecordsTable();
+    }
+
+    function renderRecordsTable() {
+      const filterVal = document.getElementById('filter-month').value;
+      const filtered = (filterVal === 'all' ? records : records.filter(r => String(parseMonth(r.date)) === filterVal))
+        .slice()
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      document.getElementById('records-count').textContent = filtered.length;
+      const tbody = document.getElementById('records-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">此篩選區間目前尚無查核紀錄，請切換至「平板檢核填寫」新增。</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const eq = getEqById(r.equipmentId);
+        const initBadge = r.initialStatus === 'pass'
+          ? '<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">○ 通過</span>'
+          : '<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">△ 再教學</span>';
+
+        let retestCell = '<span class="text-slate-400">—</span>';
+        let actionCell = `<button type="button" data-del="${r.id}" class="text-rose-500 hover:text-rose-700 font-semibold text-[11px]">刪除</button>`;
+
+        if (r.initialStatus === 'retry' && r.retestStatus === 'pending') {
+          retestCell = '<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">× 待複評</span>';
+          actionCell = `<button type="button" data-retest="${r.id}" class="px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold text-[11px] mr-2">完成複評</button>` + actionCell;
+        } else if (r.initialStatus === 'retry' && r.retestStatus === 'closed') {
+          retestCell = `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800">✓ 已結案 (${r.retestDate || ''})</span>`;
+        }
+
+        const issueText = r.initialStatus === 'retry'
+          ? `<div class="text-slate-800 font-medium">${r.issue || ''}</div><div class="text-slate-500 mt-0.5">處置：${r.teaching || ''}</div>`
+          : `<span class="text-slate-400">${r.note || '符合全數核心檢核點'}</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2.5 whitespace-nowrap"><div class="font-semibold text-slate-800">${r.date}</div><div class="text-[11px] text-slate-500">${r.shift}</div></td>
+            <td class="px-3 py-2.5 whitespace-nowrap font-medium text-slate-800">${r.staff}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap"><div class="font-semibold text-teal-900">${eq.short}</div><div class="text-[11px] text-slate-500">${r.source}</div></td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${r.deviceId || '—'}</td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap">${initBadge}</td>
+            <td class="px-3 py-2.5">${issueText}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap">${retestCell}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${r.evaluator}</td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap no-print">${actionCell}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-retest]').forEach(btn => {
+        btn.addEventListener('click', () => openRetestModal(btn.dataset.retest));
+      });
+      tbody.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          records = records.filter(x => x.id !== btn.dataset.del);
+          saveState();
+          renderDashboard();
+          updateQuickStrip();
+          showToast('已刪除該筆查核紀錄', 'warn');
+        });
+      });
+    }
+
+    function openRetestModal(id) {
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+      activeRetestId = id;
+      const eq = getEqById(rec.equipmentId);
+      document.getElementById('modal-summary').innerHTML = `
+        <div><strong>受測人員：</strong>${rec.staff}</div>
+        <div><strong>設備：</strong>${eq.name}（${rec.source} ${rec.deviceId || ''}）</div>
+        <div><strong>原異常：</strong>${rec.issue}</div>
+      `;
+      document.getElementById('m-date').value = document.getElementById('f-date').value || '2026-12-28';
+      document.getElementById('m-note').value = '';
+      const modal = document.getElementById('retest-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRetestModal() {
+      const modal = document.getElementById('retest-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeRetestId = null;
+    }
+
+    function renderReference() {
+      const container = document.getElementById('reference-cards');
+      container.innerHTML = EQUIPMENT_LIST.map((eq, idx) => `
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="bg-teal-50/80 px-5 py-3 border-b border-teal-100 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-teal-900">${idx + 1}. ${eq.name}</h3>
+            <div class="text-xs text-slate-600 flex flex-wrap gap-3">
+              <span class="text-sky-800 font-semibold">[ID] ${eq.nameId}</span>
+              <span class="text-emerald-800 font-semibold">[VI] ${eq.nameVi}</span>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-100">
+                <tr>
+                  <th class="px-4 py-2 w-24 whitespace-nowrap">檢核面向</th>
+                  <th class="px-4 py-2 w-1/3">繁體中文標準</th>
+                  <th class="px-4 py-2 w-1/3">Bahasa Indonesia（印尼語對照）</th>
+                  <th class="px-4 py-2 w-1/3">Tiếng Việt（越南語對照）</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${eq.points.map(pt => `
+                  <tr>
+                    <td class="px-4 py-2.5 font-bold text-slate-700 whitespace-nowrap">${pt.no}. ${pt.tag}</td>
+                    <td class="px-4 py-2.5 text-slate-800 font-medium">${pt.zh}</td>
+                    <td class="px-4 py-2.5 text-sky-900">${pt.id}</td>
+                    <td class="px-4 py-2.5 text-emerald-900">${pt.vi}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function exportCSV() {
+      const headers = ['日期', '班別', '受測照服員', '設備類別', '來源', '編號/床號', '初評結果', '異常描述', '即時教學處置', '複評狀態', '複評日期', '評值人', '備註'];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = records.map(r => [
+        r.date,
+        r.shift,
+        r.staff,
+        getEqById(r.equipmentId).name,
+        r.source,
+        r.deviceId,
+        r.initialStatus === 'pass' ? '通過' : '需再教學',
+        r.issue,
+        r.teaching,
+        r.retestStatus === 'closed' ? '已結案' : r.retestStatus === 'pending' ? '待複評' : '免複評',
+        r.retestDate,
+        r.evaluator,
+        r.note
+      ].map(esc).join(','));
+      const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `康寧長照_設備操作技術查核紀錄_115年度.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出 CSV（可用 Excel / Google 試算表開啟）');
+    }
+
+    // Event bindings
+    function initEvents() {
+      document.getElementById('tab-form').addEventListener('click', () => switchTab('form'));
+      document.getElementById('tab-dashboard').addEventListener('click', () => switchTab('dashboard'));
+      document.getElementById('tab-reference').addEventListener('click', () => switchTab('reference'));
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          displayLang = btn.dataset.lang;
+          document.querySelectorAll('.lang-btn').forEach(b => {
+            b.className = b === btn
+              ? 'lang-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-teal-800 shadow-sm'
+              : 'lang-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600';
+          });
+          renderCheckpoints();
+        });
+      });
+
+      document.getElementById('f-retest-now').addEventListener('change', (e) => {
+        const dt = document.getElementById('f-retest-date');
+        dt.classList.toggle('hidden', !e.target.checked);
+        if (e.target.checked && !dt.value) dt.value = document.getElementById('f-date').value;
+      });
+
+      document.getElementById('f-date').addEventListener('change', updateQuickStrip);
+
+      document.getElementById('inspection-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const allPass = currentChecks.every(Boolean);
+        const issue = document.getElementById('f-issue').value.trim();
+        const teaching = document.getElementById('f-teaching').value.trim();
+        const retestNow = document.getElementById('f-retest-now').checked;
+
+        if (!allPass && (!issue || !teaching)) {
+          showToast('有未通過項目時，請填寫異常描述與再教學處置', 'warn');
+          return;
+        }
+
+        const newRec = {
+          id: 'r-' + Date.now(),
+          date: document.getElementById('f-date').value,
+          shift: document.getElementById('f-shift').value,
+          staff: document.getElementById('f-staff').value.trim(),
+          equipmentId: document.getElementById('f-equipment').value,
+          source: document.getElementById('f-source').value,
+          deviceId: document.getElementById('f-device-id').value.trim(),
+          checks: [...currentChecks],
+          initialStatus: allPass ? 'pass' : 'retry',
+          issue: allPass ? '' : issue,
+          teaching: allPass ? '' : teaching,
+          retestStatus: allPass ? 'na' : (retestNow ? 'closed' : 'pending'),
+          retestDate: (!allPass && retestNow) ? (document.getElementById('f-retest-date').value || document.getElementById('f-date').value) : '',
+          retestEvaluator: (!allPass && retestNow) ? document.getElementById('f-evaluator').value.trim() : '',
+          evaluator: document.getElementById('f-evaluator').value.trim(),
+          note: document.getElementById('f-note').value.trim()
+        };
+
+        records.unshift(newRec);
+        saveState();
+        renderStaffDatalist();
+        updateQuickStrip();
+
+        // Reset partial fields for fast next entry
+        currentChecks = [true, true, true, true];
+        document.getElementById('f-staff').value = '';
+        document.getElementById('f-device-id').value = '';
+        document.getElementById('f-issue').value = '';
+        document.getElementById('f-teaching').value = '';
+        document.getElementById('f-note').value = '';
+        document.getElementById('f-retest-now').checked = false;
+        document.getElementById('f-retest-date').classList.add('hidden');
+        renderCheckpoints();
+
+        showToast(allPass ? '已儲存查核紀錄（自動彙整至年度表）' : '已儲存異常紀錄並加入複評追蹤清單');
+      });
+
+      document.getElementById('cfg-staff-count').addEventListener('change', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (!Number.isNaN(val) && val >= 1) {
+          staffCount = val;
+          saveState();
+          renderDashboard();
+          updateQuickStrip();
+        }
+      });
+
+      document.getElementById('filter-month').addEventListener('change', renderRecordsTable);
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-print').addEventListener('click', () => window.print());
+      document.getElementById('btn-print-ref').addEventListener('click', () => window.print());
+
+      document.getElementById('modal-close').addEventListener('click', closeRetestModal);
+      document.getElementById('modal-cancel').addEventListener('click', closeRetestModal);
+      document.getElementById('modal-confirm').addEventListener('click', () => {
+        const rec = records.find(r => r.id === activeRetestId);
+        if (!rec) return;
+        rec.retestStatus = 'closed';
+        rec.retestDate = document.getElementById('m-date').value || '2026-12-28';
+        rec.retestEvaluator = document.getElementById('m-evaluator').value.trim() || '陳護理長';
+        const note = document.getElementById('m-note').value.trim();
+        if (note) rec.note = (rec.note ? rec.note + '｜' : '') + '複評：' + note;
+        saveState();
+        closeRetestModal();
+        renderDashboard();
+        updateQuickStrip();
+        showToast('已完成複評結案，年度總覽表已更新');
+      });
+
+      const resetModal = document.getElementById('reset-modal');
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('btn-reset-cancel').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        records = [];
+        saveState();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        renderDashboard();
+        renderStaffDatalist();
+        updateQuickStrip();
+        showToast('已清空全部紀錄', 'warn');
+      });
+      document.getElementById('btn-restore-demo').addEventListener('click', () => {
+        records = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+        saveState();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        renderDashboard();
+        renderStaffDatalist();
+        updateQuickStrip();
+        showToast('已還原範例資料');
+      });
+    }
+
+    // Boot
+    loadState();
+    document.getElementById('f-date').value = '2026-12-28';
+    initEquipmentSelect();
+    renderStaffDatalist();
+    renderCheckpoints();
+    updateQuickStrip();
+    initEvents();
+  </script>
+</body>
+</html>
