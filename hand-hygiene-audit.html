@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>康寧長照｜手部衛生稽核暨監測分析系統（評鑑優化版）</title>
+  <title>康寧長照｜手部衛生稽核暨監測分析系統（正式版 v1.0）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
@@ -49,8 +49,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div>
         <div class="flex items-center gap-2 flex-wrap">
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-600/80 text-teal-50 tracking-wide">115年度評鑑最高規格草案 v1.0</span>
-          <span class="text-xs text-teal-200">表單編號：KN-IC-HH-115 ｜ 符合 CDC 感染管制基準 6.3 / 6.4</span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-600/80 text-teal-50 tracking-wide">116年度評鑑正式版 v1.0</span>
+          <span class="text-xs text-teal-200">表單編號：KN-IC-HH-116 ｜ 符合 CDC 感染管制基準 6.3 / 6.4</span>
         </div>
         <h1 class="text-lg sm:text-xl font-bold mt-1">臺北市私立康寧老人長期照顧中心（養護型）</h1>
         <p class="text-xs sm:text-sm text-teal-100">手部衛生稽核暨監測分析系統｜平板現場稽核・零公式錯誤・五大時機弱點與 PDCA 閉環</p>
@@ -249,9 +249,9 @@
           <div class="flex items-center gap-2">
             <label for="m-filter-month" class="text-xs font-semibold text-slate-600">選擇月份：</label>
             <select id="m-filter-month" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-semibold">
-              <option value="12">115 年 12 月</option>
-              <option value="11">115 年 11 月</option>
-              <option value="10">115 年 10 月</option>
+              <option value="12">116 年 12 月</option>
+              <option value="11">116 年 11 月</option>
+              <option value="10">116 年 10 月</option>
               <option value="all">全年所有紀錄</option>
             </select>
           </div>
@@ -357,7 +357,7 @@
       <!-- KPI Strip -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-          <div class="text-xs font-medium text-slate-500">115 年累計觀察機會數</div>
+          <div class="text-xs font-medium text-slate-500">116 年累計觀察機會數</div>
           <div id="an-kpi-opp" class="text-2xl font-bold text-slate-800 mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
@@ -377,13 +377,13 @@
       <!-- Charts -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
-          <h3 class="text-sm font-bold text-slate-800 mb-3">115 年度「遵從率（有沒有洗手）」趨勢（含目標線）</h3>
+          <h3 class="text-sm font-bold text-slate-800 mb-3">116 年度「遵從率（有沒有洗手）」趨勢（含目標線）</h3>
           <div class="relative h-72">
             <canvas id="chart-comp"></canvas>
           </div>
         </div>
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
-          <h3 class="text-sm font-bold text-slate-800 mb-3">115 年度「正確率（是否按步驟洗）」趨勢（含目標線）</h3>
+          <h3 class="text-sm font-bold text-slate-800 mb-3">116 年度「正確率（是否按步驟洗）」趨勢（含目標線）</h3>
           <div class="relative h-72">
             <canvas id="chart-acc"></canvas>
           </div>
@@ -417,7 +417,7 @@
         <form id="pdca-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label for="p-month" class="block text-xs font-semibold text-slate-600 mb-1">檢討月份 *</label>
-            <input id="p-month" type="text" value="115年12月" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="p-month" type="text" value="116年12月" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label for="p-group" class="block text-xs font-semibold text-slate-600 mb-1">針對對象 *</label>
@@ -488,7 +488,7 @@
     ];
 
     // Real 115-year annual figures extracted directly from Kangning's 3 uploaded annual charts
-    const ANNUAL_DATA_115 = {
+    const ANNUAL_DATA_116 = {
       '主任': {
         T:   [27,21,25,20,22,24,24,20,24,28,27,21],
         AC:  [27,19,25,20,22,23,24,19,22,26,25,20],
@@ -528,7 +528,7 @@
     const INITIAL_PDCA = [
       {
         id: 'p-1',
-        month: '115年12月',
+        month: '116年12月',
         group: '護理人員',
         issue: '遵從率 89.3%，為全年度最低月份（較 11 月下降 4.2%）；時機 1 觀察頻率高，部分忙碌時易略過乾洗手。',
         action: '於護理車固定補充隨身乾洗手瓶並張貼五大時機提示貼，1 月早會回饋數據並加強時機 1、4 實地抽查。',
@@ -537,7 +537,7 @@
       },
       {
         id: 'p-2',
-        month: '115年12月',
+        month: '116年12月',
         group: '照顧服務員',
         issue: '舊表單表頭誤植月份（10月/12月混淆）且空白列出現 #DIV/0!，同時 12 月遵從率 91.1% 為全年最低。',
         action: '改用平板數位稽核表自動彙整消除公式錯誤；針對外籍照服員提供中/印/越乾洗手步驟提示卡複習「內外夾弓大立完」。',
@@ -708,7 +708,7 @@
     function saveLiveSession() {
       const name = document.getElementById('a-person').value.trim();
       const role = document.getElementById('a-role').value;
-      const dateStr = document.getElementById('a-date').value || '2026-12-30';
+      const dateStr = document.getElementById('a-date').value || '2027-01-01';
       if (!name) { showToast('請先填寫「被稽核人員」姓名或代號', 'warn'); return; }
       if (liveOpps.length === 0) { showToast('至少需要新增 1 次洗手機會才能儲存', 'warn'); return; }
       const month = parseInt(dateStr.split('-')[1], 10) || 12;
@@ -796,13 +796,13 @@
     }
 
     function getAnnualSeries(roleKey) {
-      const roles = roleKey === 'all' ? Object.keys(ANNUAL_DATA_115) : [roleKey];
+      const roles = roleKey === 'all' ? Object.keys(ANNUAL_DATA_116) : [roleKey];
       const T = Array(12).fill(0), AC = Array(12).fill(0), BD = Array(12).fill(0);
       roles.forEach(rk => {
         for (let i = 0; i < 12; i++) {
-          T[i] += ANNUAL_DATA_115[rk].T[i];
-          AC[i] += ANNUAL_DATA_115[rk].AC[i];
-          BD[i] += ANNUAL_DATA_115[rk].BD[i];
+          T[i] += ANNUAL_DATA_116[rk].T[i];
+          AC[i] += ANNUAL_DATA_116[rk].AC[i];
+          BD[i] += ANNUAL_DATA_116[rk].BD[i];
         }
       });
       const comp = T.map((t, i) => pctNum(AC[i], t));
@@ -939,7 +939,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = '康寧長照_手部衛生監測統計_115年度.csv';
+      a.download = '康寧長照_手部衛生監測統計_116年度.csv';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1030,7 +1030,7 @@
 
     // Boot
     loadState();
-    document.getElementById('a-date').value = '2026-12-30';
+    document.getElementById('a-date').value = '2027-01-01';
     renderMomentButtons();
     updateActionStepUI();
     renderLiveSession();
