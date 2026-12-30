@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>康寧長照｜手部衛生稽核暨監測分析系統（評鑑優化版）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background-color: #f4f7f8;
+      color: #1e293b;
+    }
+    .tab-btn {
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background-color: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+    .moment-btn {
+      transition: all 0.12s ease;
+    }
+    .moment-btn.selected {
+      background-color: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+    .action-btn.selected-dry { background-color: #0284c7; color: #fff; border-color: #0284c7; }
+    .action-btn.selected-wet { background-color: #0d9488; color: #fff; border-color: #0d9488; }
+    .action-btn.selected-none { background-color: #e11d48; color: #fff; border-color: #e11d48; }
+    .step-btn.selected-ok { background-color: #059669; color: #fff; border-color: #059669; }
+    .step-btn.selected-ng { background-color: #d97706; color: #fff; border-color: #d97706; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .print-break { page-break-before: always; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-teal-800 text-white shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-600/80 text-teal-50 tracking-wide">115年度評鑑最高規格草案 v1.0</span>
+          <span class="text-xs text-teal-200">表單編號：KN-IC-HH-115 ｜ 符合 CDC 感染管制基準 6.3 / 6.4</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold mt-1">臺北市私立康寧老人長期照顧中心（養護型）</h1>
+        <p class="text-xs sm:text-sm text-teal-100">手部衛生稽核暨監測分析系統｜平板現場稽核・零公式錯誤・五大時機弱點與 PDCA 閉環</p>
+      </div>
+      <nav class="flex items-center gap-1.5 bg-teal-900/50 p-1 rounded-xl overflow-x-auto no-scrollbar">
+        <button id="tab-audit" type="button" class="tab-btn active px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap">現場平板稽核</button>
+        <button id="tab-monthly" type="button" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-teal-100 hover:text-white whitespace-nowrap">月度統計總表</button>
+        <button id="tab-annual" type="button" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-teal-100 hover:text-white whitespace-nowrap">年度趨勢與弱點</button>
+        <button id="tab-pdca" type="button" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-teal-100 hover:text-white whitespace-nowrap">PDCA 回饋改善</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2 no-print">
+    <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- VIEW 1: LIVE TABLET AUDIT -->
+    <section id="view-audit" class="space-y-5">
+      <!-- Live Session Meta -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">現場觀察稽核單（WHO 洗手五大時機）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">取代原本紙本 15 格手寫表：現場點選自動累計，儲存後直接寫入「月度統計總表」，零 #DIV/0! 錯誤。</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg self-start sm:self-auto">
+            <button type="button" data-lang="zh" class="lang-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-teal-800 shadow-sm">中文</button>
+            <button type="button" data-lang="all" class="lang-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">中/印/越</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label for="a-person" class="block text-xs font-semibold text-slate-600 mb-1">被稽核人員（姓名／代號）*</label>
+            <input id="a-person" type="text" placeholder="例：照服員-6 或 王○○" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="a-role" class="block text-xs font-semibold text-slate-600 mb-1">職稱類別 *</label>
+            <select id="a-role" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="照顧服務員">照顧服務員</option>
+              <option value="護理人員">護理人員</option>
+              <option value="主任">主任（機構負責人）</option>
+            </select>
+          </div>
+          <div>
+            <label for="a-date" class="block text-xs font-semibold text-slate-600 mb-1">稽核日期 *</label>
+            <input id="a-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="a-timerange" class="block text-xs font-semibold text-slate-600 mb-1">觀察時段／班別</label>
+            <input id="a-timerange" type="text" value="15:00-16:30（早班）" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="a-auditor" class="block text-xs font-semibold text-slate-600 mb-1">稽核員姓名 *</label>
+            <input id="a-auditor" type="text" value="陳護理長" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Tap Entry Pad + Live Score -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Left 2 cols: Tap pad -->
+        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-5">
+          <div>
+            <div class="text-xs font-bold text-slate-700 mb-2">步驟 1｜選擇洗手時機（WHO 五大時機）</div>
+            <div id="moment-btns" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="text-xs font-bold text-slate-700 mb-2">步驟 2｜洗手行動</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-action="dry" class="action-btn selected-dry border-2 rounded-xl py-3 px-2 text-xs font-bold text-center">
+                  乾洗手<span class="block text-[10px] font-normal opacity-90 mt-0.5">20–30秒</span>
+                </button>
+                <button type="button" data-action="wet" class="action-btn border-2 border-slate-200 rounded-xl py-3 px-2 text-xs font-bold text-slate-700 text-center">
+                  濕洗手<span class="block text-[10px] font-normal text-slate-500 mt-0.5">40–60秒</span>
+                </button>
+                <button type="button" data-action="none" class="action-btn border-2 border-slate-200 rounded-xl py-3 px-2 text-xs font-bold text-slate-700 text-center">
+                  沒有洗手<span class="block text-[10px] font-normal text-slate-500 mt-0.5">未遵從</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="step-group">
+              <div class="text-xs font-bold text-slate-700 mb-2">步驟 3｜洗手步驟（內外夾弓大立完）</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-step="ok" class="step-btn selected-ok border-2 rounded-xl py-3 px-2 text-xs font-bold text-center">
+                  ✓ 確實<span class="block text-[10px] font-normal opacity-90 mt-0.5">步驟與時間皆足</span>
+                </button>
+                <button type="button" data-step="ng" class="step-btn border-2 border-slate-200 rounded-xl py-3 px-2 text-xs font-bold text-slate-700 text-center">
+                  △ 未確實<span class="block text-[10px] font-normal text-slate-500 mt-0.5">標記缺失原因</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="ng-reason-box" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-2">
+            <div class="text-xs font-bold text-amber-900">未確實原因（供月會宣導與個別回饋）</div>
+            <div class="flex flex-wrap gap-2">
+              <label class="inline-flex items-center gap-1.5 text-xs bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 cursor-pointer">
+                <input type="checkbox" class="ng-reason" value="漏搓「夾/弓/大/立/完」" />漏搓部分步驟（夾/弓/大/立/完）
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 cursor-pointer">
+                <input type="checkbox" class="ng-reason" value="搓揉秒數不足" />搓揉秒數不足（乾<20s / 濕<40s）
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 cursor-pointer">
+                <input type="checkbox" class="ng-reason" value="未取下飾品/手錶" />未取下飾品/手錶
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 cursor-pointer">
+                <input type="checkbox" class="ng-reason" value="戴手套代替洗手" />戴手套直接代替洗手
+              </label>
+            </div>
+          </div>
+
+          <button id="btn-add-opp" type="button" class="w-full py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition">
+            ＋ 新增這 1 次洗手機會紀錄（目前第 <span id="next-opp-no">1</span> 次）
+          </button>
+        </div>
+
+        <!-- Right 1 col: Live Session Score Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-800">本場即時統計</h3>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">目標 15 次/人</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="rounded-xl bg-slate-50 p-3 text-center">
+                <div class="text-[11px] text-slate-500">洗手機會數 (T)</div>
+                <div id="live-t" class="text-2xl font-bold text-slate-800">0</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 p-3 text-center">
+                <div class="text-[11px] text-slate-500">未洗手次數</div>
+                <div id="live-none" class="text-2xl font-bold text-rose-600">0</div>
+              </div>
+              <div class="rounded-xl bg-sky-50 p-3 text-center">
+                <div class="text-[11px] text-sky-700 font-semibold">遵從率（有沒有洗手）</div><div class="text-[10px] text-sky-600/90">(A+C) ÷ T</div>
+                <div id="live-comp" class="text-xl font-bold text-sky-800">—</div>
+              </div>
+              <div class="rounded-xl bg-emerald-50 p-3 text-center">
+                <div class="text-[11px] text-emerald-700 font-semibold">正確率（是否按步驟洗）</div><div class="text-[10px] text-emerald-600/90">(B+D) ÷ (A+C)</div>
+                <div id="live-acc" class="text-xl font-bold text-emerald-800">—</div>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-500 bg-slate-50 rounded-xl p-2.5 space-y-1">
+              <div>乾洗手 (A)：<strong id="live-a">0</strong>｜確實 (B)：<strong id="live-b">0</strong></div>
+              <div>濕洗手 (C)：<strong id="live-c">0</strong>｜確實 (D)：<strong id="live-d">0</strong></div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <button id="btn-save-session" type="button" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
+              儲存並彙整至月度總表
+            </button>
+            <button id="btn-clear-session" type="button" class="w-full py-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 text-xs font-semibold">
+              清空本場暫存
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Current Session List -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-800">本場已紀錄明細（<span id="live-list-count">0</span> 筆）</h3>
+          <span class="text-xs text-slate-400">可單筆刪除更正</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2">#</th>
+                <th class="px-3 py-2">洗手時機</th>
+                <th class="px-3 py-2">洗手行動</th>
+                <th class="px-3 py-2">步驟確實度</th>
+                <th class="px-3 py-2">備註／缺失原因</th>
+                <th class="px-3 py-2 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="live-list-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: MONTHLY SUMMARY (REPLACES OLD EXCEL SHEETS, ZERO #DIV/0!) -->
+    <section id="view-monthly" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <label for="m-filter-month" class="text-xs font-semibold text-slate-600">選擇月份：</label>
+            <select id="m-filter-month" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-semibold">
+              <option value="12">115 年 12 月</option>
+              <option value="11">115 年 11 月</option>
+              <option value="10">115 年 10 月</option>
+              <option value="all">全年所有紀錄</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="m-filter-role" class="text-xs font-semibold text-slate-600">職稱篩選：</label>
+            <select id="m-filter-role" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-semibold">
+              <option value="all">全部職稱</option>
+              <option value="主任">主任</option>
+              <option value="護理人員">護理人員</option>
+              <option value="照顧服務員">照顧服務員</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-export-monthly-csv" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">匯出 CSV（試算表歸檔）</button>
+          <button id="btn-print-monthly" type="button" class="px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold">列印評鑑報表</button>
+        </div>
+      </div>
+
+      <!-- Summary Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">手部衛生監測月度統計總表（全自動計算・無 #DIV/0! 錯誤）</h3>
+            <p class="text-xs text-slate-500 mt-0.5"><strong>遵從率＝有沒有洗手</strong> (A+C)÷T ｜ <strong>正確率＝已洗手者是否按步驟正確洗手</strong> (B+D)÷(A+C)（未洗手者不計入正確率分母）</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 font-semibold">目標值：遵從率 ≥ <span id="monthly-target-comp">85</span>% / 正確率 ≥ <span id="monthly-target-acc">85</span>%</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-center border-collapse">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th rowspan="2" class="px-3 py-2 text-left border-r border-slate-200 whitespace-nowrap">職稱／人員</th>
+                <th rowspan="2" class="px-2 py-2 border-r border-slate-200 whitespace-nowrap">機會數<br>(T)</th>
+                <th colspan="4" class="px-2 py-1.5 border-b border-r border-slate-200 bg-sky-50/70">洗手行為／步驟次數</th>
+                <th rowspan="2" class="px-2 py-2 border-r border-slate-200 bg-sky-50/40 whitespace-nowrap">遵從率<br><span class="text-[10px] font-normal text-sky-700">有沒有洗手</span><br>(A+C)/T</th>
+                <th rowspan="2" class="px-2 py-2 border-r border-slate-200 bg-emerald-50/50 whitespace-nowrap">正確率<br><span class="text-[10px] font-normal text-emerald-700">是否按步驟洗</span><br>(B+D)/(A+C)</th>
+                <th colspan="5" class="px-2 py-1.5 border-b border-slate-200 bg-slate-100/70">五大時機觀察次數</th>
+              </tr>
+              <tr>
+                <th class="px-2 py-1.5 bg-sky-50/50 whitespace-nowrap">乾洗(A)</th>
+                <th class="px-2 py-1.5 bg-sky-50/50 whitespace-nowrap">乾確實(B)</th>
+                <th class="px-2 py-1.5 bg-sky-50/50 whitespace-nowrap">濕洗(C)</th>
+                <th class="px-2 py-1.5 bg-sky-50/50 border-r border-slate-200 whitespace-nowrap">濕確實(D)</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">時機1</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">時機2</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">時機3</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">時機4</th>
+                <th class="px-2 py-1.5 whitespace-nowrap">時機5</th>
+              </tr>
+            </thead>
+            <tbody id="monthly-tbody" class="divide-y divide-slate-100"></tbody>
+            <tfoot id="monthly-tfoot" class="bg-slate-50 font-bold border-t-2 border-slate-300"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Five Moments Weakpoint Summary -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4 text-xs">
+          <div class="rounded-xl bg-sky-50 border border-sky-200 p-3">
+            <div class="font-bold text-sky-900">遵從率（有沒有洗手）＝ (A + C) ÷ T × 100%</div>
+            <div class="text-sky-800 mt-1">評估人員在應洗手的時機（T）中，實際有執行乾洗手（A）或濕洗手（C）的比例；「沒有洗手」會拉低遵從率。</div>
+          </div>
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+            <div class="font-bold text-emerald-900">正確率（是否按步驟正確洗手）＝ (B + D) ÷ (A + C) × 100%</div>
+            <div class="text-emerald-800 mt-1">僅針對「實際有洗手」的次數計算，評估是否依序完成「內、外、夾、弓、大、立、完」且時間足夠（乾洗手 20–30 秒／濕洗手 40–60 秒）。</div>
+          </div>
+        </div>
+        <h3 class="text-sm font-bold text-slate-800 mb-3">WHO 洗手五大時機說明對照</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+          <div class="rounded-xl bg-slate-50 p-3 border border-slate-200"><strong class="text-teal-800">時機 1</strong>｜接觸住民／病人前</div>
+          <div class="rounded-xl bg-slate-50 p-3 border border-slate-200"><strong class="text-teal-800">時機 2</strong>｜執行清潔／無菌操作技術前</div>
+          <div class="rounded-xl bg-slate-50 p-3 border border-slate-200"><strong class="text-teal-800">時機 3</strong>｜暴露體液及血液風險後</div>
+          <div class="rounded-xl bg-slate-50 p-3 border border-slate-200"><strong class="text-teal-800">時機 4</strong>｜接觸住民／病人後</div>
+          <div class="rounded-xl bg-slate-50 p-3 border border-slate-200"><strong class="text-teal-800">時機 5</strong>｜接觸住民周遭環境後</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ANNUAL TREND & FIVE-MOMENT ANALYSIS -->
+    <section id="view-annual" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <label for="an-role" class="text-xs font-semibold text-slate-600">檢視對象：</label>
+            <select id="an-role" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white font-bold text-teal-900">
+              <option value="all">全院合併（三職稱加總）</option>
+              <option value="主任">機構負責人（主任）</option>
+              <option value="護理人員">護理人員</option>
+              <option value="照顧服務員">照顧服務員</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="an-target" class="text-xs font-semibold text-slate-600">機構目標閾值：</label>
+            <input id="an-target" type="number" min="60" max="100" value="90" class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-center text-rose-700" />
+            <span class="text-xs text-slate-500">%（CDC 基準 ≥80%遵從 / ≥65%正確）</span>
+          </div>
+        </div>
+        <button id="btn-print-annual" type="button" class="px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold self-start lg:self-auto">列印年度分析報表</button>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">115 年累計觀察機會數</div>
+          <div id="an-kpi-opp" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">年度平均遵從率（有沒有洗手）</div>
+          <div id="an-kpi-comp" class="text-2xl font-bold text-sky-700 mt-1">0%</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">年度平均正確率（是否按步驟洗）</div>
+          <div id="an-kpi-acc" class="text-2xl font-bold text-emerald-700 mt-1">0%</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-medium text-slate-500">低於目標閾值月份數</div>
+          <div id="an-kpi-below" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">115 年度「遵從率（有沒有洗手）」趨勢（含目標線）</h3>
+          <div class="relative h-72">
+            <canvas id="chart-comp"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">115 年度「正確率（是否按步驟洗）」趨勢（含目標線）</h3>
+          <div class="relative h-72">
+            <canvas id="chart-acc"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Role Comparison & 5-Moment Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">三職稱年度雙率橫向比較</h3>
+          <div class="relative h-64">
+            <canvas id="chart-roles"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">12 月份五大時機觀察分布（辨識重點稽核情境）</h3>
+          <div class="relative h-64">
+            <canvas id="chart-moments"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: PDCA IMPROVEMENT & FEEDBACK LOG -->
+    <section id="view-pdca" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4 no-print">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">手部衛生 PDCA 異常檢討與單位回饋紀錄</h2>
+          <p class="text-xs text-slate-500 mt-0.5">直接補足舊版缺少的評鑑加分關鍵（符合疾管署 6.4：定期稽核後「回饋受稽核單位，並留有紀錄備查」）。</p>
+        </div>
+        <form id="pdca-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label for="p-month" class="block text-xs font-semibold text-slate-600 mb-1">檢討月份 *</label>
+            <input id="p-month" type="text" value="115年12月" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="p-group" class="block text-xs font-semibold text-slate-600 mb-1">針對對象 *</label>
+            <select id="p-group" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="全院">全院</option>
+              <option value="護理人員">護理人員</option>
+              <option value="照顧服務員">照顧服務員</option>
+              <option value="主任">主任</option>
+            </select>
+          </div>
+          <div>
+            <label for="p-owner" class="block text-xs font-semibold text-slate-600 mb-1">主責人／回饋講師 *</label>
+            <input id="p-owner" type="text" value="陳護理長" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="p-status" class="block text-xs font-semibold text-slate-600 mb-1">追蹤狀態</label>
+            <select id="p-status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="追蹤中">追蹤中</option>
+              <option value="已改善結案">已改善結案</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label for="p-issue" class="block text-xs font-semibold text-slate-600 mb-1">問題點與根因分析（Check）*</label>
+            <textarea id="p-issue" rows="2" required placeholder="例：12月護理人員遵從率降至 89.3%，主因為交班繁忙時漏做時機 1（接觸住民前）" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+          </div>
+          <div class="md:col-span-2">
+            <label for="p-action" class="block text-xs font-semibold text-slate-600 mb-1">改善措施與回饋方式（Act）*</label>
+            <textarea id="p-action" rows="2" required placeholder="例：於工作車加掛隨身乾洗手瓶、1月早會回饋數據並搭配中/印/越提示圖卡抽測" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+          </div>
+          <div class="md:col-span-2 lg:col-span-4 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold shadow-sm">新增 PDCA 回饋紀錄</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-800">已建立之 PDCA 檢討回饋紀錄（<span id="pdca-count">0</span> 筆）</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2.5 whitespace-nowrap">月份</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">對象</th>
+                <th class="px-3 py-2.5 min-w-[200px]">問題與根因（C）</th>
+                <th class="px-3 py-2.5 min-w-[220px]">改善與回饋行動（A）</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">主責人</th>
+                <th class="px-3 py-2.5 text-center whitespace-nowrap">狀態</th>
+                <th class="px-3 py-2.5 text-center whitespace-nowrap no-print">操作</th>
+              </tr>
+            </thead>
+            <tbody id="pdca-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const MOMENTS = [
+      { no: 1, zh: '接觸住民前', id: 'Sebelum kontak pasien', vi: 'Trước khi tiếp xúc' },
+      { no: 2, zh: '清潔/無菌操作前', id: 'Sebelum tindakan aseptik', vi: 'Trước thao tác vô khuẩn' },
+      { no: 3, zh: '暴露體液風險後', id: 'Setelah risiko cairan tubuh', vi: 'Sau nguy cơ dính dịch' },
+      { no: 4, zh: '接觸住民後', id: 'Setelah kontak pasien', vi: 'Sau khi tiếp xúc' },
+      { no: 5, zh: '接觸周遭環境後', id: 'Setelah kontak lingkungan', vi: 'Sau tiếp xúc môi trường' }
+    ];
+
+    // Real 115-year annual figures extracted directly from Kangning's 3 uploaded annual charts
+    const ANNUAL_DATA_115 = {
+      '主任': {
+        T:   [27,21,25,20,22,24,24,20,24,28,27,21],
+        AC:  [27,19,25,20,22,23,24,19,22,26,25,20],
+        BD:  [25,18,23,19,20,21,22,18,21,24,23,19]
+      },
+      '護理人員': {
+        T:   [82,65,76,65,67,70,99,89,94,108,107,84],
+        AC:  [79,61,73,62,65,67,92,83,89,103,100,75],
+        BD:  [71,55,68,58,59,61,85,76,82,95,91,69]
+      },
+      '照顧服務員': {
+        T:   [289,242,267,239,251,256,271,246,265,280,278,236],
+        AC:  [275,228,252,225,238,244,250,225,247,259,263,215],
+        BD:  [250,206,227,206,212,220,227,202,225,237,236,195]
+      }
+    };
+
+    // Real December 115 monthly detail sheets extracted from uploaded photos (主任, 護理人員, 照服員)
+    const INITIAL_MONTHLY_ROWS = [
+      { id: 'm-0', month: 12, role: '主任', name: '主任', T: 21, A: 16, B: 16, C: 4, D: 3, m1: 7, m2: 3, m3: 2, m4: 7, m5: 2 },
+      { id: 'm-1', month: 12, role: '護理人員', name: '護理人員-2', T: 24, A: 19, B: 17, C: 2, D: 2, m1: 10, m2: 1, m3: 2, m4: 9, m5: 2 },
+      { id: 'm-2', month: 12, role: '護理人員', name: '護理人員-3', T: 24, A: 18, B: 17, C: 3, D: 2, m1: 12, m2: 1, m3: 2, m4: 8, m5: 1 },
+      { id: 'm-3', month: 12, role: '護理人員', name: '護理人員-4', T: 21, A: 15, B: 13, C: 4, D: 4, m1: 5, m2: 5, m3: 4, m4: 2, m5: 5 },
+      { id: 'm-4', month: 12, role: '護理人員', name: '護理人員-5', T: 15, A: 10, B: 10, C: 4, D: 4, m1: 4, m2: 1, m3: 2, m4: 5, m5: 3 },
+      { id: 'm-5', month: 12, role: '照顧服務員', name: '照服員-6', T: 22, A: 20, B: 18, C: 0, D: 0, m1: 5, m2: 2, m3: 4, m4: 8, m5: 3 },
+      { id: 'm-6', month: 12, role: '照顧服務員', name: '照服員-7', T: 23, A: 18, B: 17, C: 3, D: 2, m1: 8, m2: 3, m3: 1, m4: 9, m5: 2 },
+      { id: 'm-7', month: 12, role: '照顧服務員', name: '照服員-8', T: 25, A: 21, B: 20, C: 3, D: 2, m1: 6, m2: 5, m3: 3, m4: 7, m5: 4 },
+      { id: 'm-8', month: 12, role: '照顧服務員', name: '照服員-9', T: 23, A: 17, B: 16, C: 4, D: 3, m1: 6, m2: 3, m3: 3, m4: 9, m5: 2 },
+      { id: 'm-9', month: 12, role: '照顧服務員', name: '照服員-10', T: 24, A: 18, B: 16, C: 4, D: 3, m1: 12, m2: 1, m3: 2, m4: 6, m5: 3 },
+      { id: 'm-10', month: 12, role: '照顧服務員', name: '照服員-11', T: 22, A: 19, B: 18, C: 1, D: 0, m1: 10, m2: 1, m3: 2, m4: 6, m5: 3 },
+      { id: 'm-11', month: 12, role: '照顧服務員', name: '照服員-12', T: 25, A: 19, B: 19, C: 3, D: 2, m1: 3, m2: 2, m3: 5, m4: 8, m5: 7 },
+      { id: 'm-12', month: 12, role: '照顧服務員', name: '照服員-13', T: 25, A: 21, B: 19, C: 1, D: 1, m1: 5, m2: 5, m3: 1, m4: 10, m5: 4 },
+      { id: 'm-13', month: 12, role: '照顧服務員', name: '照服員-14', T: 23, A: 20, B: 19, C: 1, D: 0, m1: 6, m2: 3, m3: 2, m4: 9, m5: 3 },
+      { id: 'm-14', month: 12, role: '照顧服務員', name: '照服員-15', T: 24, A: 21, B: 19, C: 1, D: 1, m1: 9, m2: 3, m3: 4, m4: 5, m5: 3 }
+    ];
+
+    const INITIAL_PDCA = [
+      {
+        id: 'p-1',
+        month: '115年12月',
+        group: '護理人員',
+        issue: '遵從率 89.3%，為全年度最低月份（較 11 月下降 4.2%）；時機 1 觀察頻率高，部分忙碌時易略過乾洗手。',
+        action: '於護理車固定補充隨身乾洗手瓶並張貼五大時機提示貼，1 月早會回饋數據並加強時機 1、4 實地抽查。',
+        owner: '陳護理長',
+        status: '追蹤中'
+      },
+      {
+        id: 'p-2',
+        month: '115年12月',
+        group: '照顧服務員',
+        issue: '舊表單表頭誤植月份（10月/12月混淆）且空白列出現 #DIV/0!，同時 12 月遵從率 91.1% 為全年最低。',
+        action: '改用平板數位稽核表自動彙整消除公式錯誤；針對外籍照服員提供中/印/越乾洗手步驟提示卡複習「內外夾弓大立完」。',
+        owner: '陳護理長',
+        status: '追蹤中'
+      }
+    ];
+
+    let monthlyRows = [];
+    let pdcaRows = [];
+    let liveOpps = [];
+    let selMoment = 1;
+    let selAction = 'dry';
+    let selStep = 'ok';
+    let displayLang = 'zh';
+    let targetThreshold = 90;
+
+    let chartComp = null, chartAcc = null, chartRoles = null, chartMoments = null;
+
+    function loadState() {
+      try {
+        monthlyRows = JSON.parse(localStorage.getItem('kn_hh_monthly_v1')) || JSON.parse(JSON.stringify(INITIAL_MONTHLY_ROWS));
+        pdcaRows = JSON.parse(localStorage.getItem('kn_hh_pdca_v1')) || JSON.parse(JSON.stringify(INITIAL_PDCA));
+      } catch (e) {
+        monthlyRows = JSON.parse(JSON.stringify(INITIAL_MONTHLY_ROWS));
+        pdcaRows = JSON.parse(JSON.stringify(INITIAL_PDCA));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('kn_hh_monthly_v1', JSON.stringify(monthlyRows));
+        localStorage.setItem('kn_hh_pdca_v1', JSON.stringify(pdcaRows));
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = 'ok') {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-dot').className = 'w-2.5 h-2.5 rounded-full ' + (type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400');
+      t.classList.remove('hidden');
+      clearTimeout(window.__hhToast);
+      window.__hhToast = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function fmtPct(num, den) {
+      if (!den || den <= 0) return '—';
+      return ((num / den) * 100).toFixed(1) + '%';
+    }
+
+    function pctNum(num, den) {
+      if (!den || den <= 0) return 0;
+      return Number(((num / den) * 100).toFixed(1));
+    }
+
+    function switchTab(name) {
+      ['audit', 'monthly', 'annual', 'pdca'].forEach(k => {
+        document.getElementById(`view-${k}`).classList.toggle('hidden', k !== name);
+        const btn = document.getElementById(`tab-${k}`);
+        if (k === name) {
+          btn.classList.add('active');
+          btn.classList.remove('text-teal-100');
+        } else {
+          btn.classList.remove('active');
+          btn.classList.add('text-teal-100');
+        }
+      });
+      if (name === 'monthly') renderMonthly();
+      if (name === 'annual') renderAnnual();
+      if (name === 'pdca') renderPDCA();
+    }
+
+    function renderMomentButtons() {
+      const box = document.getElementById('moment-btns');
+      box.innerHTML = MOMENTS.map(m => {
+        const selected = selMoment === m.no;
+        return `
+          <button type="button" data-m="${m.no}" class="moment-btn ${selected ? 'selected' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'} border-2 rounded-xl p-2.5 text-left">
+            <span class="block text-[11px] font-bold ${selected ? 'text-teal-100' : 'text-teal-700'}">時機 ${m.no}</span>
+            <span class="block text-xs font-bold leading-snug mt-0.5">${m.zh}</span>
+            ${displayLang === 'all' ? `<span class="block text-[10px] mt-1 ${selected ? 'text-teal-100' : 'text-sky-800'}">[ID] ${m.id}</span><span class="block text-[10px] ${selected ? 'text-teal-100' : 'text-emerald-800'}">[VI] ${m.vi}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+      box.querySelectorAll('.moment-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selMoment = parseInt(btn.dataset.m, 10);
+          renderMomentButtons();
+        });
+      });
+    }
+
+    function updateActionStepUI() {
+      document.querySelectorAll('.action-btn').forEach(btn => {
+        const a = btn.dataset.action;
+        btn.className = 'action-btn border-2 rounded-xl py-3 px-2 text-xs font-bold text-center ' +
+          (selAction === a
+            ? (a === 'dry' ? 'selected-dry' : a === 'wet' ? 'selected-wet' : 'selected-none')
+            : 'border-slate-200 text-slate-700');
+      });
+      const stepGroup = document.getElementById('step-group');
+      const ngBox = document.getElementById('ng-reason-box');
+      if (selAction === 'none') {
+        stepGroup.classList.add('opacity-40', 'pointer-events-none');
+        ngBox.classList.add('hidden');
+      } else {
+        stepGroup.classList.remove('opacity-40', 'pointer-events-none');
+        ngBox.classList.toggle('hidden', selStep !== 'ng');
+      }
+      document.querySelectorAll('.step-btn').forEach(btn => {
+        const s = btn.dataset.step;
+        btn.className = 'step-btn border-2 rounded-xl py-3 px-2 text-xs font-bold text-center ' +
+          (selStep === s ? (s === 'ok' ? 'selected-ok' : 'selected-ng') : 'border-slate-200 text-slate-700');
+      });
+    }
+
+    function renderLiveSession() {
+      const T = liveOpps.length;
+      const A = liveOpps.filter(x => x.action === 'dry').length;
+      const B = liveOpps.filter(x => x.action === 'dry' && x.step === 'ok').length;
+      const C = liveOpps.filter(x => x.action === 'wet').length;
+      const D = liveOpps.filter(x => x.action === 'wet' && x.step === 'ok').length;
+      const none = liveOpps.filter(x => x.action === 'none').length;
+
+      document.getElementById('next-opp-no').textContent = T + 1;
+      document.getElementById('live-t').textContent = T;
+      document.getElementById('live-none').textContent = none;
+      document.getElementById('live-a').textContent = A;
+      document.getElementById('live-b').textContent = B;
+      document.getElementById('live-c').textContent = C;
+      document.getElementById('live-d').textContent = D;
+      document.getElementById('live-comp').textContent = fmtPct(A + C, T);
+      document.getElementById('live-acc').textContent = fmtPct(B + D, A + C);
+      document.getElementById('live-list-count').textContent = T;
+
+      const tbody = document.getElementById('live-list-tbody');
+      if (T === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">尚未新增洗手機會，請在上方點選時機與行動後按下「新增」。</td></tr>';
+        return;
+      }
+      tbody.innerHTML = liveOpps.map((o, i) => {
+        const mObj = MOMENTS.find(m => m.no === o.moment);
+        const aLabel = o.action === 'dry' ? '<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">乾洗手</span>'
+          : o.action === 'wet' ? '<span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-bold">濕洗手</span>'
+          : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">沒有洗手</span>';
+        const sLabel = o.action === 'none' ? '<span class="text-slate-400">—</span>'
+          : o.step === 'ok' ? '<span class="text-emerald-700 font-bold">✓ 確實</span>'
+          : '<span class="text-amber-700 font-bold">△ 未確實</span>';
+        return `
+          <tr>
+            <td class="px-3 py-2 font-bold text-slate-500">${i + 1}</td>
+            <td class="px-3 py-2 font-medium text-slate-800">時機${o.moment}：${mObj.zh}</td>
+            <td class="px-3 py-2">${aLabel}</td>
+            <td class="px-3 py-2">${sLabel}</td>
+            <td class="px-3 py-2 text-slate-500">${o.reasons.length ? o.reasons.join('、') : '—'}</td>
+            <td class="px-3 py-2 text-center"><button type="button" data-del-opp="${i}" class="text-rose-500 hover:text-rose-700 font-semibold">刪除</button></td>
+          </tr>
+        `;
+      }).join('');
+      tbody.querySelectorAll('[data-del-opp]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          liveOpps.splice(parseInt(btn.dataset.delOpp, 10), 1);
+          renderLiveSession();
+        });
+      });
+    }
+
+    function saveLiveSession() {
+      const name = document.getElementById('a-person').value.trim();
+      const role = document.getElementById('a-role').value;
+      const dateStr = document.getElementById('a-date').value || '2026-12-30';
+      if (!name) { showToast('請先填寫「被稽核人員」姓名或代號', 'warn'); return; }
+      if (liveOpps.length === 0) { showToast('至少需要新增 1 次洗手機會才能儲存', 'warn'); return; }
+      const month = parseInt(dateStr.split('-')[1], 10) || 12;
+      const row = {
+        id: 'm-' + Date.now(),
+        month, role, name,
+        T: liveOpps.length,
+        A: liveOpps.filter(x => x.action === 'dry').length,
+        B: liveOpps.filter(x => x.action === 'dry' && x.step === 'ok').length,
+        C: liveOpps.filter(x => x.action === 'wet').length,
+        D: liveOpps.filter(x => x.action === 'wet' && x.step === 'ok').length,
+        m1: liveOpps.filter(x => x.moment === 1).length,
+        m2: liveOpps.filter(x => x.moment === 2).length,
+        m3: liveOpps.filter(x => x.moment === 3).length,
+        m4: liveOpps.filter(x => x.moment === 4).length,
+        m5: liveOpps.filter(x => x.moment === 5).length
+      };
+      monthlyRows.unshift(row);
+      saveState();
+      liveOpps = [];
+      document.getElementById('a-person').value = '';
+      renderLiveSession();
+      showToast(`已將 ${name}（${month}月）彙整至月度統計總表`);
+    }
+
+    function renderMonthly() {
+      const mVal = document.getElementById('m-filter-month').value;
+      const rVal = document.getElementById('m-filter-role').value;
+      const rows = monthlyRows.filter(r =>
+        (mVal === 'all' || String(r.month) === mVal) &&
+        (rVal === 'all' || r.role === rVal)
+      );
+      const tbody = document.getElementById('monthly-tbody');
+      const tfoot = document.getElementById('monthly-tfoot');
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="13" class="px-4 py-8 text-slate-400">此篩選條件目前無資料。</td></tr>';
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const comp = pctNum(r.A + r.C, r.T);
+        const acc = pctNum(r.B + r.D, r.A + r.C);
+        const compCls = comp < 85 ? 'text-rose-600 font-bold' : comp < 90 ? 'text-amber-700 font-semibold' : 'text-sky-800 font-semibold';
+        const accCls = acc < 85 ? 'text-rose-600 font-bold' : 'text-emerald-700 font-semibold';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 text-left border-r border-slate-100 whitespace-nowrap"><span class="font-bold text-slate-800">${r.name}</span> <span class="text-[10px] text-slate-400">${r.role}・${r.month}月</span></td>
+            <td class="px-2 py-2 border-r border-slate-100 font-bold">${r.T}</td>
+            <td class="px-2 py-2">${r.A}</td>
+            <td class="px-2 py-2">${r.B}</td>
+            <td class="px-2 py-2">${r.C}</td>
+            <td class="px-2 py-2 border-r border-slate-100">${r.D}</td>
+            <td class="px-2 py-2 border-r border-slate-100 ${compCls}">${fmtPct(r.A + r.C, r.T)}</td>
+            <td class="px-2 py-2 border-r border-slate-100 ${accCls}">${fmtPct(r.B + r.D, r.A + r.C)}</td>
+            <td class="px-2 py-2">${r.m1}</td>
+            <td class="px-2 py-2">${r.m2}</td>
+            <td class="px-2 py-2">${r.m3}</td>
+            <td class="px-2 py-2">${r.m4}</td>
+            <td class="px-2 py-2">${r.m5}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const sum = key => rows.reduce((s, x) => s + (x[key] || 0), 0);
+      const sT = sum('T'), sA = sum('A'), sB = sum('B'), sC = sum('C'), sD = sum('D');
+      tfoot.innerHTML = `
+        <tr>
+          <td class="px-3 py-2.5 text-left border-r border-slate-200">合計（${rows.length} 人次）</td>
+          <td class="px-2 py-2.5 border-r border-slate-200">${sT}</td>
+          <td class="px-2 py-2.5">${sA}</td>
+          <td class="px-2 py-2.5">${sB}</td>
+          <td class="px-2 py-2.5">${sC}</td>
+          <td class="px-2 py-2.5 border-r border-slate-200">${sD}</td>
+          <td class="px-2 py-2.5 border-r border-slate-200 text-sky-900">${fmtPct(sA + sC, sT)}</td>
+          <td class="px-2 py-2.5 border-r border-slate-200 text-emerald-800">${fmtPct(sB + sD, sA + sC)}</td>
+          <td class="px-2 py-2.5">${sum('m1')}</td>
+          <td class="px-2 py-2.5">${sum('m2')}</td>
+          <td class="px-2 py-2.5">${sum('m3')}</td>
+          <td class="px-2 py-2.5">${sum('m4')}</td>
+          <td class="px-2 py-2.5">${sum('m5')}</td>
+        </tr>
+      `;
+    }
+
+    function getAnnualSeries(roleKey) {
+      const roles = roleKey === 'all' ? Object.keys(ANNUAL_DATA_115) : [roleKey];
+      const T = Array(12).fill(0), AC = Array(12).fill(0), BD = Array(12).fill(0);
+      roles.forEach(rk => {
+        for (let i = 0; i < 12; i++) {
+          T[i] += ANNUAL_DATA_115[rk].T[i];
+          AC[i] += ANNUAL_DATA_115[rk].AC[i];
+          BD[i] += ANNUAL_DATA_115[rk].BD[i];
+        }
+      });
+      const comp = T.map((t, i) => pctNum(AC[i], t));
+      const acc = AC.map((ac, i) => pctNum(BD[i], ac));
+      return { T, AC, BD, comp, acc };
+    }
+
+    function renderAnnual() {
+      const roleKey = document.getElementById('an-role').value;
+      targetThreshold = parseInt(document.getElementById('an-target').value, 10) || 90;
+      const s = getAnnualSeries(roleKey);
+      const sumT = s.T.reduce((a, b) => a + b, 0);
+      const sumAC = s.AC.reduce((a, b) => a + b, 0);
+      const sumBD = s.BD.reduce((a, b) => a + b, 0);
+      const belowCount = s.comp.filter((c, i) => c < targetThreshold || s.acc[i] < targetThreshold).length;
+
+      document.getElementById('an-kpi-opp').textContent = sumT.toLocaleString();
+      document.getElementById('an-kpi-comp').textContent = fmtPct(sumAC, sumT);
+      document.getElementById('an-kpi-acc').textContent = fmtPct(sumBD, sumAC);
+      document.getElementById('an-kpi-below').textContent = belowCount + ' 個月';
+
+      const labels = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+      const targetLine = Array(12).fill(targetThreshold);
+
+      if (chartComp) chartComp.destroy();
+      chartComp = new Chart(document.getElementById('chart-comp'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: '遵從率 (%)', data: s.comp, backgroundColor: s.comp.map(v => v < targetThreshold ? '#f59e0b' : '#0284c7'), borderRadius: 6 },
+            { label: `目標閾值 (${targetThreshold}%)`, data: targetLine, type: 'line', borderColor: '#e11d48', borderWidth: 2, borderDash: [6, 4], pointRadius: 0, fill: false }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 80, max: 100 } } }
+      });
+
+      if (chartAcc) chartAcc.destroy();
+      chartAcc = new Chart(document.getElementById('chart-acc'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: '正確率 (%)', data: s.acc, backgroundColor: s.acc.map(v => v < targetThreshold ? '#f59e0b' : '#059669'), borderRadius: 6 },
+            { label: `目標閾值 (${targetThreshold}%)`, data: targetLine, type: 'line', borderColor: '#e11d48', borderWidth: 2, borderDash: [6, 4], pointRadius: 0, fill: false }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 80, max: 100 } } }
+      });
+
+      // Role comparison
+      const roleLabels = ['主任', '護理人員', '照顧服務員'];
+      const rComp = roleLabels.map(rk => { const d = getAnnualSeries(rk); return pctNum(d.AC.reduce((a,b)=>a+b,0), d.T.reduce((a,b)=>a+b,0)); });
+      const rAcc = roleLabels.map(rk => { const d = getAnnualSeries(rk); return pctNum(d.BD.reduce((a,b)=>a+b,0), d.AC.reduce((a,b)=>a+b,0)); });
+
+      if (chartRoles) chartRoles.destroy();
+      chartRoles = new Chart(document.getElementById('chart-roles'), {
+        type: 'bar',
+        data: {
+          labels: roleLabels,
+          datasets: [
+            { label: '年度遵從率 (%)', data: rComp, backgroundColor: '#0284c7', borderRadius: 6 },
+            { label: '年度正確率 (%)', data: rAcc, backgroundColor: '#059669', borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 80, max: 100 } } }
+      });
+
+      // Five moments breakdown from current monthlyRows
+      const mTotals = [1,2,3,4,5].map(i => monthlyRows.reduce((acc, r) => acc + (r['m'+i] || 0), 0));
+      if (chartMoments) chartMoments.destroy();
+      chartMoments = new Chart(document.getElementById('chart-moments'), {
+        type: 'bar',
+        data: {
+          labels: ['時機1\n接觸前', '時機2\n清潔前', '時機3\n體液後', '時機4\n接觸後', '時機5\n環境後'],
+          datasets: [{ label: '觀察次數', data: mTotals, backgroundColor: '#0f766e', borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function renderPDCA() {
+      document.getElementById('pdca-count').textContent = pdcaRows.length;
+      const tbody = document.getElementById('pdca-tbody');
+      tbody.innerHTML = pdcaRows.map(p => {
+        const isClosed = p.status === '已改善結案';
+        return `
+          <tr>
+            <td class="px-3 py-2.5 font-semibold whitespace-nowrap">${p.month}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap">${p.group}</td>
+            <td class="px-3 py-2.5 text-slate-700">${p.issue}</td>
+            <td class="px-3 py-2.5 text-slate-700">${p.action}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap">${p.owner}</td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isClosed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${p.status}</span>
+            </td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap no-print">
+              <button type="button" data-toggle-p="${p.id}" class="text-teal-700 hover:text-teal-900 font-semibold mr-2">${isClosed ? '重開' : '結案'}</button>
+              <button type="button" data-del-p="${p.id}" class="text-rose-500 hover:text-rose-700 font-semibold">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-toggle-p]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = pdcaRows.find(x => x.id === btn.dataset.toggleP);
+          if (item) {
+            item.status = item.status === '已改善結案' ? '追蹤中' : '已改善結案';
+            saveState();
+            renderPDCA();
+          }
+        });
+      });
+      tbody.querySelectorAll('[data-del-p]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pdcaRows = pdcaRows.filter(x => x.id !== btn.dataset.delP);
+          saveState();
+          renderPDCA();
+        });
+      });
+    }
+
+    function exportMonthlyCSV() {
+      const headers = ['月份', '職稱', '人員', '機會數(T)', '乾洗(A)', '乾確實(B)', '濕洗(C)', '濕確實(D)', '遵從率', '正確率', '時機1', '時機2', '時機3', '時機4', '時機5'];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = monthlyRows.map(r => [
+        r.month, r.role, r.name, r.T, r.A, r.B, r.C, r.D,
+        fmtPct(r.A + r.C, r.T), fmtPct(r.B + r.D, r.A + r.C),
+        r.m1, r.m2, r.m3, r.m4, r.m5
+      ].map(esc).join(','));
+      const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '康寧長照_手部衛生監測統計_115年度.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出 CSV（可直接用 Excel / Google 試算表開啟）');
+    }
+
+    // Bind events
+    document.getElementById('tab-audit').addEventListener('click', () => switchTab('audit'));
+    document.getElementById('tab-monthly').addEventListener('click', () => switchTab('monthly'));
+    document.getElementById('tab-annual').addEventListener('click', () => switchTab('annual'));
+    document.getElementById('tab-pdca').addEventListener('click', () => switchTab('pdca'));
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        displayLang = btn.dataset.lang;
+        document.querySelectorAll('.lang-btn').forEach(b => {
+          b.className = b === btn
+            ? 'lang-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-teal-800 shadow-sm'
+            : 'lang-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600';
+        });
+        renderMomentButtons();
+      });
+    });
+
+    document.querySelectorAll('.action-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selAction = btn.dataset.action;
+        if (selAction === 'none') selStep = 'ng';
+        else selStep = 'ok';
+        updateActionStepUI();
+      });
+    });
+
+    document.querySelectorAll('.step-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selStep = btn.dataset.step;
+        updateActionStepUI();
+      });
+    });
+
+    document.getElementById('btn-add-opp').addEventListener('click', () => {
+      const reasons = selAction === 'none'
+        ? ['未執行洗手']
+        : selStep === 'ng'
+          ? Array.from(document.querySelectorAll('.ng-reason:checked')).map(c => c.value)
+          : [];
+      liveOpps.push({ moment: selMoment, action: selAction, step: selAction === 'none' ? 'ng' : selStep, reasons });
+      document.querySelectorAll('.ng-reason').forEach(c => { c.checked = false; });
+      selAction = 'dry';
+      selStep = 'ok';
+      updateActionStepUI();
+      renderLiveSession();
+    });
+
+    document.getElementById('btn-save-session').addEventListener('click', saveLiveSession);
+    document.getElementById('btn-clear-session').addEventListener('click', () => {
+      liveOpps = [];
+      renderLiveSession();
+      showToast('已清空本場暫存', 'warn');
+    });
+
+    document.getElementById('m-filter-month').addEventListener('change', renderMonthly);
+    document.getElementById('m-filter-role').addEventListener('change', renderMonthly);
+    document.getElementById('btn-export-monthly-csv').addEventListener('click', exportMonthlyCSV);
+    document.getElementById('btn-print-monthly').addEventListener('click', () => window.print());
+    document.getElementById('an-role').addEventListener('change', renderAnnual);
+    document.getElementById('an-target').addEventListener('change', renderAnnual);
+    document.getElementById('btn-print-annual').addEventListener('click', () => window.print());
+
+    document.getElementById('pdca-form').addEventListener('submit', e => {
+      e.preventDefault();
+      pdcaRows.unshift({
+        id: 'p-' + Date.now(),
+        month: document.getElementById('p-month').value.trim(),
+        group: document.getElementById('p-group').value,
+        issue: document.getElementById('p-issue').value.trim(),
+        action: document.getElementById('p-action').value.trim(),
+        owner: document.getElementById('p-owner').value.trim(),
+        status: document.getElementById('p-status').value
+      });
+      saveState();
+      document.getElementById('p-issue').value = '';
+      document.getElementById('p-action').value = '';
+      renderPDCA();
+      showToast('已新增 PDCA 改善回饋紀錄');
+    });
+
+    // Boot
+    loadState();
+    document.getElementById('a-date').value = '2026-12-30';
+    renderMomentButtons();
+    updateActionStepUI();
+    renderLiveSession();
+  </script>
+</body>
+</html>
